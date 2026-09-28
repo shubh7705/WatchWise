@@ -43,7 +43,7 @@ export const TrailerModal = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Film size={20} color="var(--primary)" />
             <h3 style={{ fontSize: '1.2rem', fontWeight: 800 }}>
-              {activeTrailer.title} — Official Trailer
+              {activeTrailer.title}: Official Trailer
             </h3>
           </div>
 
@@ -60,7 +60,7 @@ export const TrailerModal = () => {
             <button
               onClick={closeTrailer}
               className="btn btn-secondary"
-              style={{ width: '34px', height: '34px', padding: 0, borderRadius: '50%' }}
+              style={{ width: '34px', height: '34px', padding: 0, borderRadius: 'var(--radius-sm)' }}
             >
               <X size={18} />
             </button>

@@ -23,7 +23,7 @@ export const SignupPage = ({ onNavigateToLogin, onSuccess }) => {
 
     const result = signup({ username, email, password, bio });
     if (result.success) {
-      showToast(`Welcome to WatchWise, ${username}! 🎉`);
+      showToast(`Welcome to WatchWise, ${username}!`);
       onSuccess();
     } else {
       setError(result.message);
@@ -59,7 +59,7 @@ export const SignupPage = ({ onNavigateToLogin, onSuccess }) => {
           </div>
           <h2 style={{ fontSize: '1.6rem', fontWeight: 900 }}>Create an Account</h2>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
-            Join thousands of cinema lovers sharing reviews and building watchlists.
+            Share reviews, create playlists, and track your watchlist.
           </p>
         </div>
 

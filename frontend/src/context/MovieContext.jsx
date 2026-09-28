@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import confetti from 'canvas-confetti';
 import {
   initialMovies,
   initialGenres,
@@ -17,18 +16,18 @@ export const RATING_LEVELS = [
   { value: 1, label: 'Skip', color: '#ef4444', description: 'Not worth your time' },
   { value: 2, label: 'Time Pass', color: '#f97316', description: 'Decent one-time watch' },
   { value: 3, label: 'Go For It', color: '#eab308', description: 'Good entertaining movie' },
-  { value: 4, label: 'Must Watch', color: '#3b82f6', description: 'Highly recommended masterpiece' },
-  { value: 5, label: 'Perfection', color: '#10b981', description: 'Flawless cinematic glory' }
+  { value: 4, label: 'Must Watch', color: '#3b82f6', description: 'Highly recommended' },
+  { value: 5, label: 'Perfection', color: '#10b981', description: 'Flawless work' }
 ];
 
 export const MOODS = [
-  { id: 'adrenaline', label: '⚡ High-Octane Action', desc: 'Fast, explosive & intense adrenaline', color: '#f43f5e', bg: 'rgba(244, 63, 94, 0.15)' },
-  { id: 'mind-bending', label: '🧠 Mind-Bending Mystery', desc: 'Deep twists, psychology & puzzles', color: '#a855f7', bg: 'rgba(168, 85, 247, 0.15)' },
-  { id: 'emotional', label: '💖 Heartfelt & Tearjerker', desc: 'Deep emotional resonance & human bond', color: '#ec4899', bg: 'rgba(236, 72, 153, 0.15)' },
-  { id: 'romantic', label: '🌹 Epic Romance', desc: 'Timeless love stories & great soundtracks', color: '#fb7185', bg: 'rgba(251, 113, 133, 0.15)' },
-  { id: 'popcorn', label: '🍿 Popcorn Fun & Comedy', desc: 'Pure entertainment, laughter & thrills', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.15)' },
-  { id: 'dark', label: '🌙 Dark & Gritty Thrill', desc: 'Undercover tension & gritty underworlds', color: '#64748b', bg: 'rgba(100, 116, 139, 0.15)' },
-  { id: 'masterpiece', label: '🏆 Cinematic Masterpiece', desc: 'Award-winning direction & storytelling', color: '#10b981', bg: 'rgba(16, 185, 129, 0.15)' }
+  { id: 'adrenaline', label: 'Action', desc: 'Fast, explosive and intense pacing', color: '#f43f5e', bg: 'rgba(244, 63, 94, 0.12)' },
+  { id: 'mind-bending', label: 'Mystery & Thriller', desc: 'Deep twists, psychology and suspense', color: '#0284c7', bg: 'rgba(2, 132, 199, 0.12)' },
+  { id: 'emotional', label: 'Drama', desc: 'Emotional depth and character journeys', color: '#e11d48', bg: 'rgba(225, 29, 72, 0.12)' },
+  { id: 'romantic', label: 'Romance', desc: 'Love stories and memorable relationships', color: '#fb7185', bg: 'rgba(251, 113, 133, 0.12)' },
+  { id: 'popcorn', label: 'Comedy & Entertainment', desc: 'Accessible entertainment and laughs', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.12)' },
+  { id: 'dark', label: 'Crime & Noir', desc: 'Underworld tension and gritty storylines', color: '#64748b', bg: 'rgba(100, 116, 139, 0.12)' },
+  { id: 'masterpiece', label: 'Critically Acclaimed', desc: 'Celebrated direction and storytelling', color: '#10b981', bg: 'rgba(16, 185, 129, 0.12)' }
 ];
 
 export const MovieProvider = ({ children }) => {
@@ -253,15 +252,7 @@ export const MovieProvider = ({ children }) => {
         created_at: new Date().toISOString()
       };
       setReviews(prev => [newReview, ...prev]);
-      showToast('Review and rating published to database!');
-    }
-
-    if (rat >= 4) {
-      confetti({
-        particleCount: 60,
-        spread: 70,
-        origin: { y: 0.7 }
-      });
+      showToast('Review and rating published.');
     }
 
     return true;
@@ -270,7 +261,7 @@ export const MovieProvider = ({ children }) => {
   const deleteReview = (reviewId) => {
     api.deleteReview(reviewId);
     setReviews(prev => prev.filter(r => r.id !== reviewId));
-    showToast('Review removed');
+    showToast('Review removed.');
   };
 
   // Watchlist & History
@@ -281,7 +272,7 @@ export const MovieProvider = ({ children }) => {
 
   const toggleWatch = (movieId) => {
     if (!currentUser) {
-      showToast('Please log in to update your watchlist', 'error');
+      showToast('Please log in to update your watchlist.', 'error');
       return false;
     }
 
@@ -295,7 +286,7 @@ export const MovieProvider = ({ children }) => {
 
     if (alreadyWatched) {
       setWatchHistory(prev => prev.filter(w => !(w.movie_id === mId && w.user_id === currentUser.id)));
-      showToast(`Removed "${movieTitle}" from your watched list`);
+      showToast(`Removed "${movieTitle}" from watchlist.`);
       return false;
     } else {
       const entry = {
@@ -304,13 +295,7 @@ export const MovieProvider = ({ children }) => {
         watched_at: new Date().toISOString()
       };
       setWatchHistory(prev => [entry, ...prev]);
-      showToast(`Marked "${movieTitle}" as Watched! 🎉`);
-      
-      confetti({
-        particleCount: 40,
-        spread: 60,
-        origin: { y: 0.8 }
-      });
+      showToast(`Marked "${movieTitle}" as watched.`);
       return true;
     }
   };
@@ -361,7 +346,7 @@ export const MovieProvider = ({ children }) => {
           showToast(`Already in "${p.title}"`, 'info');
           return p;
         }
-        showToast(`Added "${movie?.title || 'Movie'}" to "${p.title}"! 🍿`);
+        showToast(`Added "${movie?.title || 'Movie'}" to "${p.title}".`);
         return {
           ...p,
           cover: p.cover || movie?.poster,
@@ -590,7 +575,7 @@ export const MovieProvider = ({ children }) => {
         const newMembers = isMember
           ? (c.members || []).filter(id => id !== currentUser.id)
           : [...(c.members || []), currentUser.id];
-        showToast(isMember ? `Left ${c.name}` : `Joined ${c.name}! 🎉`);
+        showToast(isMember ? `Left ${c.name}` : `Joined ${c.name}.`);
         return {
           ...c,
           members: newMembers,

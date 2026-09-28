@@ -146,9 +146,9 @@ export const Navbar = ({ onOpenAddMovie }) => {
             style={{
               paddingLeft: '42px',
               paddingRight: '14px',
-              height: '40px',
+              height: '38px',
               fontSize: '0.88rem',
-              borderRadius: 'var(--radius-full)'
+              borderRadius: 'var(--radius-sm)'
             }}
           />
         </div>
@@ -165,7 +165,7 @@ export const Navbar = ({ onOpenAddMovie }) => {
           <button
             onClick={() => handleNavigate('/')}
             className={`btn btn-sm ${currentTab === 'home' ? 'btn-primary' : 'btn-ghost'}`}
-            style={{ borderRadius: 'var(--radius-full)' }}
+            style={{ borderRadius: 'var(--radius-sm)' }}
             title="Personalized Recommendations & Watch History Stream"
           >
             <Sparkles size={16} />
@@ -177,7 +177,7 @@ export const Navbar = ({ onOpenAddMovie }) => {
               <button
                 onClick={() => handleNavigate('/explore')}
                 className={`btn btn-sm ${currentTab === 'explore' ? 'btn-primary' : 'btn-ghost'}`}
-                style={{ borderRadius: 'var(--radius-full)' }}
+                style={{ borderRadius: 'var(--radius-sm)' }}
                 title="Full Catalog with Filters, Search & Sorting"
               >
                 <Compass size={16} />
@@ -187,7 +187,7 @@ export const Navbar = ({ onOpenAddMovie }) => {
               <button
                 onClick={() => handleNavigate('/playlists')}
                 className={`btn btn-sm ${currentTab === 'playlists' ? 'btn-primary' : 'btn-ghost'}`}
-                style={{ borderRadius: 'var(--radius-full)' }}
+                style={{ borderRadius: 'var(--radius-sm)' }}
               >
                 <ListPlus size={16} />
                 <span>Playlists</span>
@@ -196,7 +196,7 @@ export const Navbar = ({ onOpenAddMovie }) => {
               <button
                 onClick={() => handleNavigate('/clubs')}
                 className={`btn btn-sm ${currentTab === 'clubs' ? 'btn-primary' : 'btn-ghost'}`}
-                style={{ borderRadius: 'var(--radius-full)' }}
+                style={{ borderRadius: 'var(--radius-sm)' }}
               >
                 <Users size={16} />
                 <span>Clubs</span>
@@ -205,7 +205,7 @@ export const Navbar = ({ onOpenAddMovie }) => {
               <button
                 onClick={() => handleNavigate('/profile')}
                 className={`btn btn-sm ${currentTab === 'profile' ? 'btn-primary' : 'btn-ghost'}`}
-                style={{ borderRadius: 'var(--radius-full)' }}
+                style={{ borderRadius: 'var(--radius-sm)' }}
               >
                 <BookmarkCheck size={16} />
                 <span>Watchlist</span>
@@ -218,7 +218,7 @@ export const Navbar = ({ onOpenAddMovie }) => {
               onClick={onOpenAddMovie}
               className="btn btn-sm btn-secondary"
               style={{
-                borderRadius: 'var(--radius-full)',
+                borderRadius: 'var(--radius-sm)',
                 borderColor: 'var(--primary-glow)',
                 color: 'var(--primary)'
               }}
@@ -240,7 +240,7 @@ export const Navbar = ({ onOpenAddMovie }) => {
               width: '38px',
               height: '38px',
               padding: 0,
-              borderRadius: '50%'
+              borderRadius: 'var(--radius-sm)'
             }}
             aria-label="Toggle Theme"
           >
@@ -260,7 +260,7 @@ export const Navbar = ({ onOpenAddMovie }) => {
                     padding: '4px 10px 4px 5px',
                     background: 'var(--bg-surface-elevated)',
                     border: '1px solid var(--border-glass)',
-                    borderRadius: 'var(--radius-full)',
+                    borderRadius: 'var(--radius-sm)',
                     cursor: 'pointer'
                   }}
                 >
@@ -268,9 +268,9 @@ export const Navbar = ({ onOpenAddMovie }) => {
                     src={currentUser.avatar}
                     alt={currentUser.username}
                     style={{
-                      width: '28px',
-                      height: '28px',
-                      borderRadius: '50%',
+                      width: '26px',
+                      height: '26px',
+                      borderRadius: 'var(--radius-sm)',
                       objectFit: 'cover'
                     }}
                   />
@@ -283,8 +283,8 @@ export const Navbar = ({ onOpenAddMovie }) => {
                         fontSize: '0.65rem',
                         fontWeight: 800,
                         padding: '1px 6px',
-                        borderRadius: 'var(--radius-full)',
-                        background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(245, 158, 11, 0.08))',
+                        borderRadius: 'var(--radius-sm)',
+                        background: 'rgba(245, 158, 11, 0.15)',
                         color: 'var(--primary)',
                         border: '1px solid var(--border-focus)'
                       }}
@@ -308,8 +308,7 @@ export const Navbar = ({ onOpenAddMovie }) => {
                       borderRadius: 'var(--radius-md)',
                       boxShadow: 'var(--shadow-lg)',
                       padding: '12px',
-                      zIndex: 1000,
-                      animation: 'fadeIn 0.15s ease-out'
+                      zIndex: 1000
                     }}
                   >
                     <div style={{ padding: '6px 10px', borderBottom: '1px solid var(--border-subtle)', marginBottom: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -327,7 +326,7 @@ export const Navbar = ({ onOpenAddMovie }) => {
                           fontWeight: 700
                         }}
                       >
-                        {isAdmin ? '👑 Admin' : '👤 Member'}
+                        {isAdmin ? 'Admin' : 'Member'}
                       </span>
                     </div>
 
@@ -364,7 +363,7 @@ export const Navbar = ({ onOpenAddMovie }) => {
                 <button
                   onClick={() => handleNavigate('/login')}
                   className="btn btn-primary btn-sm"
-                  style={{ borderRadius: 'var(--radius-full)' }}
+                  style={{ borderRadius: 'var(--radius-sm)' }}
                 >
                   Sign In
                 </button>

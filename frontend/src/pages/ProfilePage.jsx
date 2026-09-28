@@ -96,7 +96,7 @@ export const ProfilePage = ({ onSelectMovie, onSelectClub }) => {
         <button
           onClick={() => setIsEditProfileOpen(true)}
           className="btn btn-secondary btn-sm"
-          style={{ borderRadius: 'var(--radius-full)' }}
+          style={{ borderRadius: 'var(--radius-sm)' }}
         >
           <Edit3 size={15} /> Edit Profile
         </button>
@@ -112,7 +112,7 @@ export const ProfilePage = ({ onSelectMovie, onSelectClub }) => {
         }}
       >
         <div className="glass-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: 'rgba(245, 158, 11, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)' }}>
+          <div style={{ width: '48px', height: '48px', borderRadius: '8px', background: 'rgba(245, 158, 11, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)' }}>
             <BookmarkCheck size={24} />
           </div>
           <div>
@@ -122,7 +122,7 @@ export const ProfilePage = ({ onSelectMovie, onSelectClub }) => {
         </div>
 
         <div className="glass-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: 'rgba(6, 182, 212, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#06b6d4' }}>
+          <div style={{ width: '48px', height: '48px', borderRadius: '8px', background: 'rgba(6, 182, 212, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#06b6d4' }}>
             <Star size={24} />
           </div>
           <div>
@@ -132,7 +132,7 @@ export const ProfilePage = ({ onSelectMovie, onSelectClub }) => {
         </div>
 
         <div className="glass-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: 'rgba(168, 85, 247, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#a855f7' }}>
+          <div style={{ width: '48px', height: '48px', borderRadius: '8px', background: 'rgba(59, 130, 246, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#3b82f6' }}>
             <Users size={24} />
           </div>
           <div>
@@ -142,11 +142,11 @@ export const ProfilePage = ({ onSelectMovie, onSelectClub }) => {
         </div>
 
         <div className="glass-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: 'rgba(16, 185, 129, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10b981' }}>
+          <div style={{ width: '48px', height: '48px', borderRadius: '8px', background: 'rgba(16, 185, 129, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10b981' }}>
             <Sparkles size={24} />
           </div>
           <div>
-            <div style={{ fontSize: '1.5rem', fontWeight: 900 }}>{avgGivenRating ? `${avgGivenRating} / 5` : '—'}</div>
+            <div style={{ fontSize: '1.5rem', fontWeight: 900 }}>{avgGivenRating ? `${avgGivenRating} / 5` : 'N/A'}</div>
             <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>Avg Given Score</div>
           </div>
         </div>
@@ -157,7 +157,7 @@ export const ProfilePage = ({ onSelectMovie, onSelectClub }) => {
         <button
           onClick={() => setActiveSubTab('history')}
           className={`btn btn-sm ${activeSubTab === 'history' ? 'btn-primary' : 'btn-ghost'}`}
-          style={{ borderRadius: 'var(--radius-full)' }}
+          style={{ borderRadius: 'var(--radius-sm)' }}
         >
           <BookmarkCheck size={16} />
           <span>Watched History ({userHistory.length})</span>
@@ -166,7 +166,7 @@ export const ProfilePage = ({ onSelectMovie, onSelectClub }) => {
         <button
           onClick={() => setActiveSubTab('reviews')}
           className={`btn btn-sm ${activeSubTab === 'reviews' ? 'btn-primary' : 'btn-ghost'}`}
-          style={{ borderRadius: 'var(--radius-full)' }}
+          style={{ borderRadius: 'var(--radius-sm)' }}
         >
           <Star size={16} />
           <span>My Reviews ({userReviews.length})</span>
@@ -175,7 +175,7 @@ export const ProfilePage = ({ onSelectMovie, onSelectClub }) => {
         <button
           onClick={() => setActiveSubTab('clubs')}
           className={`btn btn-sm ${activeSubTab === 'clubs' ? 'btn-primary' : 'btn-ghost'}`}
-          style={{ borderRadius: 'var(--radius-full)' }}
+          style={{ borderRadius: 'var(--radius-sm)' }}
         >
           <Users size={16} />
           <span>My Clubs ({userClubs.length})</span>

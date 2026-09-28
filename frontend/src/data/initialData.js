@@ -417,96 +417,7 @@ export const initialMovies = [
   }
 ];
 
-export const initialReviews = [
-  {
-    id: 1,
-    user_id: 2,
-    username: "India",
-    movie_id: 24,
-    rating: 5,
-    rating_label: "Perfection",
-    review_text: "A timeless masterpiece of storytelling and emotions. The climax scene on the iceberg will forever break hearts.",
-    contains_spoiler: false,
-    created_at: "2025-12-18T12:46:48.251Z"
-  },
-  {
-    id: 2,
-    user_id: 2,
-    username: "India",
-    movie_id: 21,
-    rating: 5,
-    rating_label: "Perfection",
-    review_text: "Major spoiler: When the undercover agent finally turns out to be working for double intelligence, the whole theater gasped!",
-    contains_spoiler: true,
-    created_at: "2025-12-18T14:06:55.041Z"
-  },
-  {
-    id: 3,
-    user_id: 5,
-    username: "user1",
-    movie_id: 21,
-    rating: 4,
-    rating_label: "Must Watch",
-    review_text: "There are no words, it's virtually perfect edge-of-the-seat action.",
-    contains_spoiler: false,
-    created_at: "2025-12-18T14:09:28.017Z"
-  },
-  {
-    id: 4,
-    user_id: 5,
-    username: "user1",
-    movie_id: 26,
-    rating: 3,
-    rating_label: "Go For It",
-    review_text: "Fun horror comedy with solid folklore references.",
-    contains_spoiler: false,
-    created_at: "2025-12-19T02:24:19.311Z"
-  },
-  {
-    id: 5,
-    user_id: 2,
-    username: "India",
-    movie_id: 26,
-    rating: 5,
-    rating_label: "Perfection",
-    review_text: "Exceeded my expectations, great chemistry and background score!",
-    contains_spoiler: false,
-    created_at: "2025-12-19T08:20:13.263Z"
-  },
-  {
-    id: 6,
-    user_id: 6,
-    username: "sanket",
-    movie_id: 29,
-    rating: 4,
-    rating_label: "Must Watch",
-    review_text: "Extremely touching performance by Nani and Mrunal. Bring tissues for the hospital revelation!",
-    contains_spoiler: true,
-    created_at: "2026-03-23T18:12:41.033Z"
-  },
-  {
-    id: 7,
-    user_id: 3,
-    username: "shubham",
-    movie_id: 16,
-    rating: 5,
-    rating_label: "Perfection",
-    review_text: "Mass cinema redefined. Atlee and SRK delivered pure entertainment.",
-    contains_spoiler: false,
-    created_at: "2026-01-05T11:20:00.000Z"
-  },
-  {
-    id: 8,
-    user_id: 4,
-    username: "shubh",
-    movie_id: 23,
-    rating: 5,
-    rating_label: "Perfection",
-    review_text: "Vicky Kaushal's performance is monumental. Incredible historical tribute.",
-    contains_spoiler: false,
-    created_at: "2026-02-14T09:15:00.000Z"
-  }
-];
+export const initialReviews = [];
 
 export const initialWatchHistory = [
   { user_id: 4, movie_id: 14, watched_at: "2026-03-20T10:00:00.000Z" },
@@ -527,7 +438,6 @@ export const initialClubs = [
     banner: "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1200&q=80",
     created_by: 2,
     created_by_name: "India",
-    members_count: 342,
     created_at: "2025-12-22T07:06:55.405Z",
     members: [2, 3, 4, 5, 6],
     posts: [
@@ -567,7 +477,6 @@ export const initialClubs = [
     banner: "https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1200&q=80",
     created_by: 3,
     created_by_name: "shubham",
-    members_count: 519,
     created_at: "2026-01-10T14:30:00.000Z",
     members: [3, 4, 6],
     posts: [
@@ -593,7 +502,6 @@ export const initialClubs = [
     banner: "https://images.unsplash.com/photo-1478760329108-5c3ed9d495a0?auto=format&fit=crop&w=1200&q=80",
     created_by: 4,
     created_by_name: "shubh",
-    members_count: 880,
     created_at: "2025-12-15T09:00:00.000Z",
     members: [2, 3, 4, 5, 6],
     posts: [

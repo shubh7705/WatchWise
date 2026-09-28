@@ -206,7 +206,7 @@ function MainLayout() {
             <span style={{ fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'var(--font-display)' }}>
               Watch<span style={{ color: 'var(--primary)' }}>Wise</span>
             </span>{' '}
-            — Cinematic discovery, AI recommendations & community platform.
+            : Movie discovery, watchlist tracking, and discussion clubs.
           </div>
           <div>
             Powered by TMDb & React. Built with precision.

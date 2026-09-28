@@ -133,14 +133,14 @@ export const MoviesPage = ({ onSelectMovie, onOpenAddMovie }) => {
                 style={{
                   padding: '8px 32px 8px 12px',
                   fontSize: '0.85rem',
-                  borderRadius: 'var(--radius-full)',
+                  borderRadius: 'var(--radius-sm)',
                   height: '38px',
                   width: 'auto'
                 }}
               >
                 <option value="recommended">Featured / Curated</option>
-                <option value="popularity">Trending & Popularity 🔥</option>
-                <option value="tmdb_rating">TMDb Top Rated ⭐</option>
+                <option value="popularity">Trending & Popularity</option>
+                <option value="tmdb_rating">TMDb Top Rated</option>
                 <option value="rating">Community Top Rated</option>
                 <option value="newest">Release Year (Newest)</option>
                 <option value="duration">Runtime (Longest)</option>
@@ -152,7 +152,7 @@ export const MoviesPage = ({ onSelectMovie, onOpenAddMovie }) => {
               <button
                 onClick={onOpenAddMovie}
                 className="btn btn-primary btn-sm"
-                style={{ borderRadius: 'var(--radius-full)' }}
+                style={{ borderRadius: 'var(--radius-sm)' }}
                 title="Add Movie to Catalog (Admin Only)"
               >
                 <Plus size={16} /> Add Movie
@@ -161,7 +161,7 @@ export const MoviesPage = ({ onSelectMovie, onOpenAddMovie }) => {
           </div>
         </div>
 
-        {/* Genres Pill Bar */}
+        {/* Genres Filter Bar */}
         <div
           style={{
             display: 'flex',
@@ -175,7 +175,7 @@ export const MoviesPage = ({ onSelectMovie, onOpenAddMovie }) => {
             onClick={() => setSelectedGenre(null)}
             style={{
               padding: '6px 14px',
-              borderRadius: 'var(--radius-full)',
+              borderRadius: 'var(--radius-sm)',
               fontSize: '0.82rem',
               fontWeight: 600,
               background: selectedGenre === null ? 'var(--primary)' : 'var(--bg-surface-elevated)',
@@ -197,7 +197,7 @@ export const MoviesPage = ({ onSelectMovie, onOpenAddMovie }) => {
                 onClick={() => setSelectedGenre(isSelected ? null : g.id)}
                 style={{
                   padding: '6px 14px',
-                  borderRadius: 'var(--radius-full)',
+                  borderRadius: 'var(--radius-sm)',
                   fontSize: '0.82rem',
                   fontWeight: 600,
                   background: isSelected ? 'var(--primary)' : 'var(--bg-surface-elevated)',

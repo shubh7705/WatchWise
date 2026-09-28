@@ -55,7 +55,7 @@ export const PlaylistsPage = ({ onSelectMovie }) => {
         style={{
           padding: '36px',
           margin: '24px 0 36px',
-          background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(244, 63, 94, 0.15))',
+          background: 'var(--bg-surface)',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
@@ -78,7 +78,7 @@ export const PlaylistsPage = ({ onSelectMovie }) => {
         <button
           onClick={() => setIsCreating(!isCreating)}
           className="btn btn-primary btn-lg"
-          style={{ borderRadius: 'var(--radius-full)' }}
+          style={{ borderRadius: 'var(--radius-sm)' }}
         >
           <Plus size={18} /> Create Playlist
         </button>
@@ -192,7 +192,7 @@ export const PlaylistsPage = ({ onSelectMovie }) => {
                 <button
                   onClick={handleShare}
                   className="btn btn-secondary btn-sm"
-                  style={{ borderRadius: 'var(--radius-full)' }}
+                  style={{ borderRadius: 'var(--radius-sm)' }}
                 >
                   <Share2 size={15} /> Share
                 </button>
@@ -201,7 +201,7 @@ export const PlaylistsPage = ({ onSelectMovie }) => {
                   <button
                     onClick={() => deletePlaylist(activePlaylist.id)}
                     className="btn btn-danger btn-sm"
-                    style={{ borderRadius: 'var(--radius-full)' }}
+                    style={{ borderRadius: 'var(--radius-sm)' }}
                   >
                     <Trash2 size={15} /> Delete
                   </button>

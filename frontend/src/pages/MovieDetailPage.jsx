@@ -119,7 +119,7 @@ export const MovieDetailPage = ({ movieId: propMovieId, onBack: propOnBack, onSe
         <button
           onClick={onBack}
           className="btn btn-ghost btn-sm"
-          style={{ borderRadius: 'var(--radius-full)' }}
+          style={{ borderRadius: 'var(--radius-sm)' }}
         >
           <ArrowLeft size={16} /> Back to Movies
         </button>
@@ -128,7 +128,7 @@ export const MovieDetailPage = ({ movieId: propMovieId, onBack: propOnBack, onSe
           <button
             onClick={() => setIsDeleteModalOpen(true)}
             className="btn btn-danger btn-sm"
-            style={{ borderRadius: 'var(--radius-full)' }}
+            style={{ borderRadius: 'var(--radius-sm)' }}
             title="Delete movie from database (Admin Only)"
           >
             <Trash2 size={15} />
@@ -223,7 +223,7 @@ export const MovieDetailPage = ({ movieId: propMovieId, onBack: propOnBack, onSe
                   style={{
                     width: '56px',
                     height: '56px',
-                    borderRadius: '50%',
+                    borderRadius: 'var(--radius-sm)',
                     background: 'var(--primary)',
                     display: 'flex',
                     alignItems: 'center',
@@ -329,7 +329,7 @@ export const MovieDetailPage = ({ movieId: propMovieId, onBack: propOnBack, onSe
               <button
                 onClick={() => openTrailer(movie)}
                 className="btn btn-sm btn-primary"
-                style={{ borderRadius: 'var(--radius-full)', padding: '4px 12px', fontSize: '0.82rem' }}
+                style={{ borderRadius: 'var(--radius-sm)', padding: '4px 12px', fontSize: '0.82rem' }}
               >
                 <Play size={13} fill="currentColor" /> Watch Official Trailer
               </button>
@@ -404,7 +404,7 @@ export const MovieDetailPage = ({ movieId: propMovieId, onBack: propOnBack, onSe
                   <div>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
                       <span style={{ fontSize: '1.45rem', fontWeight: 900, color: 'var(--text-primary)' }}>
-                        {ratingStats.average || '—'}
+                        {ratingStats.average || 'N/A'}
                       </span>
                       <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>/ 5</span>
                     </div>
@@ -421,9 +421,9 @@ export const MovieDetailPage = ({ movieId: propMovieId, onBack: propOnBack, onSe
                       style={{
                         width: '44px',
                         height: '44px',
-                        borderRadius: '12px',
-                        background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(6, 182, 212, 0.05))',
-                        border: '1px solid rgba(6, 182, 212, 0.3)',
+                        borderRadius: 'var(--radius-sm)',
+                        background: 'rgba(2, 132, 199, 0.12)',
+                        border: '1px solid rgba(2, 132, 199, 0.25)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -452,7 +452,7 @@ export const MovieDetailPage = ({ movieId: propMovieId, onBack: propOnBack, onSe
               <button
                 onClick={() => setIsReviewModalOpen(true)}
                 className="btn btn-primary"
-                style={{ borderRadius: 'var(--radius-full)' }}
+                style={{ borderRadius: 'var(--radius-sm)' }}
               >
                 <Edit3 size={16} />
                 <span>{userReview ? 'Edit Your Review' : 'Rate & Review Movie'}</span>
@@ -626,7 +626,7 @@ export const MovieDetailPage = ({ movieId: propMovieId, onBack: propOnBack, onSe
                             type="button"
                             onClick={() => toggleSpoilerReveal(rev.id)}
                             className="btn btn-secondary btn-sm"
-                            style={{ borderRadius: 'var(--radius-full)', borderColor: 'rgba(244, 63, 94, 0.4)', color: '#fb7185' }}
+                            style={{ borderRadius: 'var(--radius-sm)', borderColor: 'rgba(244, 63, 94, 0.4)', color: '#fb7185' }}
                           >
                             <Eye size={14} /> Reveal Spoiler
                           </button>
@@ -671,7 +671,7 @@ export const MovieDetailPage = ({ movieId: propMovieId, onBack: propOnBack, onSe
       {similarMovies.length > 0 && (
         <div style={{ marginTop: '40px' }}>
           <h3 style={{ fontSize: '1.3rem', fontWeight: 800, marginBottom: '20px' }}>
-            🍿 More in this Genre
+            More in this Genre
           </h3>
           <div className="movie-grid">
             {similarMovies.map(m => (
@@ -707,7 +707,7 @@ export const MovieDetailPage = ({ movieId: propMovieId, onBack: propOnBack, onSe
               style={{
                 width: '56px',
                 height: '56px',
-                borderRadius: '50%',
+                borderRadius: 'var(--radius-sm)',
                 background: 'rgba(239, 68, 68, 0.15)',
                 color: '#ef4444',
                 display: 'flex',

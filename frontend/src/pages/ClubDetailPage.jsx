@@ -68,7 +68,7 @@ export const ClubDetailPage = ({ clubId: propClubId, onBack: propOnBack }) => {
       <button
         onClick={onBack}
         className="btn btn-ghost btn-sm"
-        style={{ margin: '16px 0 20px', borderRadius: 'var(--radius-full)' }}
+        style={{ margin: '16px 0 20px', borderRadius: 'var(--radius-sm)' }}
       >
         <ArrowLeft size={16} /> Back to Clubs
       </button>
@@ -111,7 +111,7 @@ export const ClubDetailPage = ({ clubId: propClubId, onBack: propOnBack }) => {
               </p>
               <div style={{ display: 'flex', alignItems: 'center', gap: '16px', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <Users size={14} color="var(--primary)" /> {club.members_count || club.members?.length || 0} members
+                  <Users size={14} color="var(--primary)" /> {club.members?.length || 1} {club.members?.length === 1 ? 'member' : 'members'}
                 </span>
                 <span>Created by @{club.created_by_name || 'Admin'}</span>
               </div>
@@ -120,7 +120,7 @@ export const ClubDetailPage = ({ clubId: propClubId, onBack: propOnBack }) => {
             <button
               onClick={() => joinClub(club.id)}
               className={`btn ${isMember ? 'btn-secondary' : 'btn-primary'}`}
-              style={{ borderRadius: 'var(--radius-full)' }}
+              style={{ borderRadius: 'var(--radius-sm)' }}
             >
               {isMember ? <Check size={16} /> : <Users size={16} />}
               <span>{isMember ? 'Member' : 'Join Club'}</span>

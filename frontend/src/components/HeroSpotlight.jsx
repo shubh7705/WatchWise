@@ -87,21 +87,21 @@ export const HeroSpotlight = ({ onSelectMovie }) => {
           width: '100%'
         }}
       >
-        {/* Spotlight Pill */}
+        {/* Spotlight Badge */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px', flexWrap: 'wrap' }}>
-          <span className="badge badge-gold" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <Sparkles size={12} /> Spotlight Premiere
+          <span className="badge badge-gold">
+            Featured Title
           </span>
           {movieGenres.slice(0, 3).map((g, i) => (
             <span key={i} className="badge badge-surface" style={{ color: 'var(--text-secondary)' }}>
               {g}
             </span>
           ))}
-          {ratingStats.average && (
+          {ratingStats.average && ratingStats.count > 0 ? (
             <span className="badge badge-emerald" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <Star size={12} fill="#34d399" /> {ratingStats.average} / 5 ({ratingStats.count} reviews)
+              <Star size={12} fill="#34d399" /> {ratingStats.average} / 5 ({ratingStats.count} {ratingStats.count === 1 ? 'review' : 'reviews'})
             </span>
-          )}
+          ) : null}
         </div>
 
         {/* Title & Tagline */}
@@ -158,17 +158,17 @@ export const HeroSpotlight = ({ onSelectMovie }) => {
           <button
             onClick={() => onSelectMovie(currentMovie.id)}
             className="btn btn-primary btn-lg"
-            style={{ borderRadius: 'var(--radius-full)' }}
+            style={{ borderRadius: 'var(--radius-sm)' }}
           >
             <Info size={18} />
-            <span>Explore Details</span>
+            <span>Movie Details</span>
           </button>
 
           <button
             onClick={() => openTrailer(currentMovie)}
             className="btn btn-secondary btn-lg"
             style={{
-              borderRadius: 'var(--radius-full)',
+              borderRadius: 'var(--radius-sm)',
               borderColor: 'var(--primary)',
               color: 'var(--primary)'
             }}
@@ -181,7 +181,7 @@ export const HeroSpotlight = ({ onSelectMovie }) => {
             onClick={() => toggleWatch(currentMovie.id)}
             className="btn btn-secondary btn-lg"
             style={{
-              borderRadius: 'var(--radius-full)',
+              borderRadius: 'var(--radius-sm)',
               borderColor: watched ? 'var(--primary)' : 'var(--border-glass)',
               color: watched ? 'var(--primary)' : 'var(--text-primary)'
             }}
@@ -207,7 +207,7 @@ export const HeroSpotlight = ({ onSelectMovie }) => {
         <button
           onClick={handlePrev}
           className="btn btn-secondary"
-          style={{ width: '38px', height: '38px', padding: 0, borderRadius: '50%' }}
+          style={{ width: '36px', height: '36px', padding: 0, borderRadius: 'var(--radius-sm)' }}
           aria-label="Previous spotlight"
         >
           <ChevronLeft size={18} />
@@ -218,12 +218,12 @@ export const HeroSpotlight = ({ onSelectMovie }) => {
               key={idx}
               onClick={() => setCurrentIndex(idx)}
               style={{
-                width: idx === currentIndex ? '24px' : '8px',
-                height: '8px',
-                borderRadius: '4px',
+                width: idx === currentIndex ? '20px' : '8px',
+                height: '6px',
+                borderRadius: '2px',
                 background: idx === currentIndex ? 'var(--primary)' : 'var(--border-glass)',
                 cursor: 'pointer',
-                transition: 'all 0.3s ease'
+                transition: 'all 0.2s ease'
               }}
             />
           ))}
@@ -231,7 +231,7 @@ export const HeroSpotlight = ({ onSelectMovie }) => {
         <button
           onClick={handleNext}
           className="btn btn-secondary"
-          style={{ width: '38px', height: '38px', padding: 0, borderRadius: '50%' }}
+          style={{ width: '36px', height: '36px', padding: 0, borderRadius: 'var(--radius-sm)' }}
           aria-label="Next spotlight"
         >
           <ChevronRight size={18} />

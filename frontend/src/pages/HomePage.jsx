@@ -119,9 +119,9 @@ export const HomePage = ({ onSelectMovie }) => {
           alignItems: 'center',
           flexWrap: 'wrap',
           gap: '20px',
-          background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(168, 85, 247, 0.08) 100%)',
-          border: '1px solid rgba(245, 158, 11, 0.25)',
-          borderRadius: 'var(--radius-lg)'
+          background: 'var(--bg-surface)',
+          border: '1px solid var(--border-subtle)',
+          borderRadius: 'var(--radius-md)'
         }}
       >
         <div>
@@ -132,27 +132,27 @@ export const HomePage = ({ onSelectMovie }) => {
                 background: 'var(--primary)',
                 color: '#090c15',
                 fontWeight: 800,
-                fontSize: '0.75rem'
+                fontSize: '0.72rem'
               }}
             >
-              AI RECOMMENDER
+              RECOMMENDATIONS
             </span>
             {favoriteGenreNames.length > 0 && (
               <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                Tuned to your taste in{' '}
+                Based on your interest in{' '}
                 <strong style={{ color: 'var(--text-primary)' }}>
                   {favoriteGenreNames.join(', ')}
                 </strong>
               </span>
             )}
           </div>
-          <h2 style={{ fontSize: '1.4rem', fontWeight: 800, margin: '0 0 4px', color: 'var(--text-primary)' }}>
+          <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 4px', color: 'var(--text-primary)' }}>
             Personalized Movie Stream
           </h2>
           <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-muted)' }}>
             {watchedMovies.length > 0
-              ? `Curated based on ${watchedMovies.length} film${watchedMovies.length > 1 ? 's' : ''} you've watched.`
-              : 'Mark films you have seen to train your AI recommendation algorithm.'}
+              ? `Curated based on ${watchedMovies.length} film${watchedMovies.length > 1 ? 's' : ''} in your watch history.`
+              : 'Mark films as watched to see recommendations based on your favorite genres.'}
           </p>
         </div>
 
@@ -180,13 +180,7 @@ export const HomePage = ({ onSelectMovie }) => {
           }}
         >
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--primary)', marginBottom: '4px' }}>
-              <Sparkles size={18} />
-              <span style={{ fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                Tailored For You
-              </span>
-            </div>
-            <h2 style={{ fontSize: '1.6rem', fontWeight: 800, margin: 0 }}>
+            <h2 style={{ fontSize: '1.5rem', fontWeight: 800, margin: 0 }}>
               Recommended Movies
             </h2>
           </div>
@@ -224,14 +218,8 @@ export const HomePage = ({ onSelectMovie }) => {
       {lastWatchedMovie && becauseYouWatched.length > 0 && (
         <section style={{ marginBottom: '50px' }}>
           <div style={{ marginBottom: '20px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#38bdf8', marginBottom: '4px' }}>
-              <TrendingUp size={18} />
-              <span style={{ fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                Similar Vibe
-              </span>
-            </div>
-            <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: 0 }}>
-              Because you watched <span style={{ color: 'var(--primary)' }}>"{lastWatchedMovie.title}"</span>
+            <h2 style={{ fontSize: '1.4rem', fontWeight: 800, margin: 0 }}>
+              More like <span style={{ color: 'var(--primary)' }}>"{lastWatchedMovie.title}"</span>
             </h2>
           </div>
 
@@ -307,14 +295,8 @@ export const HomePage = ({ onSelectMovie }) => {
           }}
         >
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f59e0b', marginBottom: '4px' }}>
-              <Flame size={18} />
-              <span style={{ fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                Global Trends
-              </span>
-            </div>
-            <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: 0 }}>
-              Trending Across Cinema
+            <h2 style={{ fontSize: '1.4rem', fontWeight: 800, margin: 0 }}>
+              Popular in Catalog
             </h2>
           </div>
 

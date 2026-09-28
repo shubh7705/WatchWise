@@ -184,7 +184,7 @@ export const AddMovieModal = ({ isOpen, onClose, onMovieAdded }) => {
           <button
             onClick={handleClose}
             className="btn btn-secondary"
-            style={{ width: '36px', height: '36px', padding: 0, borderRadius: '50%' }}
+            style={{ width: '36px', height: '36px', padding: 0, borderRadius: 'var(--radius-sm)' }}
           >
             <X size={18} />
           </button>
@@ -195,8 +195,8 @@ export const AddMovieModal = ({ isOpen, onClose, onMovieAdded }) => {
           <div
             style={{
               padding: '16px',
-              background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(6, 182, 212, 0.1))',
-              border: '1px solid var(--border-focus)',
+              background: 'var(--bg-surface-elevated)',
+              border: '1px solid var(--border-subtle)',
               borderRadius: 'var(--radius-md)',
               marginBottom: '20px'
             }}
@@ -406,7 +406,7 @@ export const AddMovieModal = ({ isOpen, onClose, onMovieAdded }) => {
                     onClick={() => toggleGenre(g.id)}
                     style={{
                       padding: '4px 10px',
-                      borderRadius: 'var(--radius-full)',
+                      borderRadius: 'var(--radius-sm)',
                       fontSize: '0.75rem',
                       fontWeight: 600,
                       background: isSelected ? 'var(--primary)' : 'var(--bg-surface-elevated)',

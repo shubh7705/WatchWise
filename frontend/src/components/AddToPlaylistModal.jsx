@@ -67,7 +67,7 @@ export const AddToPlaylistModal = () => {
           <button
             onClick={() => setIsPlaylistModalOpen(false)}
             className="btn btn-secondary"
-            style={{ width: '32px', height: '32px', padding: 0, borderRadius: '50%' }}
+            style={{ width: '32px', height: '32px', padding: 0, borderRadius: 'var(--radius-sm)' }}
           >
             <X size={16} />
           </button>

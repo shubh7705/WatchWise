@@ -38,7 +38,7 @@ export const EditProfileModal = ({ isOpen, onClose }) => {
           <button
             onClick={onClose}
             className="btn btn-secondary"
-            style={{ width: '36px', height: '36px', padding: 0, borderRadius: '50%' }}
+            style={{ width: '36px', height: '36px', padding: 0, borderRadius: 'var(--radius-sm)' }}
           >
             <X size={18} />
           </button>

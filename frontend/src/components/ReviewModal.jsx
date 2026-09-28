@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Star, Sparkles, Send, Trash2 } from 'lucide-react';
+import { X, Star, Sparkles, Send, Trash2, AlertTriangle } from 'lucide-react';
 import { useMovies, RATING_LEVELS } from '../context/MovieContext';
 import { useAuth } from '../context/AuthContext';
 
@@ -69,7 +69,7 @@ export const ReviewModal = ({ movie, isOpen, onClose, existingReview }) => {
           <button
             onClick={onClose}
             className="btn btn-secondary"
-            style={{ width: '36px', height: '36px', padding: 0, borderRadius: '50%' }}
+            style={{ width: '36px', height: '36px', padding: 0, borderRadius: 'var(--radius-sm)' }}
           >
             <X size={18} />
           </button>
@@ -85,9 +85,9 @@ export const ReviewModal = ({ movie, isOpen, onClose, existingReview }) => {
             {/* Stars Row */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', padding: '16px', background: 'var(--bg-surface-elevated)', borderRadius: 'var(--radius-md)', marginBottom: '14px' }}>
               {[1, 2, 3, 4, 5].map((lvl) => {
-                const isLit = lvl <= (hoverRating || rating);
-                const lvlInfo = RATING_LEVELS.find(r => r.value === lvl);
-                return (
+                 const isLit = lvl <= (hoverRating || rating);
+                 const lvlInfo = RATING_LEVELS.find(r => r.value === lvl);
+                 return (
                   <button
                     key={lvl}
                     type="button"
@@ -169,8 +169,9 @@ export const ReviewModal = ({ movie, isOpen, onClose, existingReview }) => {
               onChange={(e) => setContainsSpoiler(e.target.checked)}
               style={{ accentColor: '#f43f5e', cursor: 'pointer', width: '16px', height: '16px' }}
             />
-            <label htmlFor="spoilerCheck" style={{ fontSize: '0.88rem', fontWeight: 600, color: containsSpoiler ? '#f43f5e' : 'var(--text-secondary)', cursor: 'pointer' }}>
-              ⚠️ Contains Spoilers (Will blur text for other users until clicked)
+            <label htmlFor="spoilerCheck" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.88rem', fontWeight: 600, color: containsSpoiler ? '#f43f5e' : 'var(--text-secondary)', cursor: 'pointer' }}>
+              <AlertTriangle size={15} color={containsSpoiler ? '#f43f5e' : 'var(--text-muted)'} />
+              <span>Contains Spoilers (Will blur text for other users until clicked)</span>
             </label>
           </div>
 

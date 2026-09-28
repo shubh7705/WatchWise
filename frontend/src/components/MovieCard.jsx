@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Star, Clock, Calendar, Bookmark, BookmarkCheck, ListPlus, Flame } from 'lucide-react';
+import { Star, Clock, Calendar, Bookmark, BookmarkCheck, ListPlus, Flame, Film } from 'lucide-react';
 import { useMovies } from '../context/MovieContext';
 
 export const MovieCard = ({ movie, onSelectMovie }) => {
@@ -23,7 +23,7 @@ export const MovieCard = ({ movie, onSelectMovie }) => {
         position: 'relative',
         cursor: 'pointer',
         height: '100%',
-        transition: 'transform 0.25s ease, box-shadow 0.25s ease'
+        transition: 'border-color 0.15s ease, box-shadow 0.15s ease'
       }}
       onClick={() => onSelectMovie(movie.id)}
     >
@@ -48,7 +48,7 @@ export const MovieCard = ({ movie, onSelectMovie }) => {
               width: '100%',
               height: '100%',
               objectFit: 'cover',
-              transition: 'transform 0.4s ease, filter 0.3s ease',
+              transition: 'opacity 0.2s ease',
               opacity: imageLoaded ? 1 : 0.6
             }}
             className="movie-poster-img"
@@ -65,10 +65,10 @@ export const MovieCard = ({ movie, onSelectMovie }) => {
               color: 'var(--text-muted)',
               padding: '20px',
               textAlign: 'center',
-              background: 'linear-gradient(135deg, var(--bg-surface), var(--bg-surface-elevated))'
+              background: 'var(--bg-surface-elevated)'
             }}
           >
-            <span style={{ fontSize: '2rem', marginBottom: '8px' }}>🎬</span>
+            <Film size={28} color="var(--text-muted)" style={{ marginBottom: '8px' }} />
             <span style={{ fontSize: '0.85rem' }}>No Poster</span>
           </div>
         )}
@@ -125,7 +125,7 @@ export const MovieCard = ({ movie, onSelectMovie }) => {
                   border: '1px solid rgba(239, 68, 68, 0.4)',
                   color: '#f87171',
                   padding: '2px 6px',
-                  borderRadius: 'var(--radius-full)',
+                  borderRadius: 'var(--radius-sm)',
                   fontSize: '0.68rem',
                   fontWeight: 700,
                   display: 'inline-flex',
@@ -149,7 +149,7 @@ export const MovieCard = ({ movie, onSelectMovie }) => {
               style={{
                 width: '30px',
                 height: '30px',
-                borderRadius: '50%',
+                borderRadius: 'var(--radius-sm)',
                 background: 'rgba(9, 12, 21, 0.85)',
                 backdropFilter: 'blur(8px)',
                 border: '1px solid var(--border-glass)',
@@ -173,7 +173,7 @@ export const MovieCard = ({ movie, onSelectMovie }) => {
               style={{
                 width: '30px',
                 height: '30px',
-                borderRadius: '50%',
+                borderRadius: 'var(--radius-sm)',
                 background: watched ? 'var(--primary)' : 'rgba(9, 12, 21, 0.85)',
                 backdropFilter: 'blur(8px)',
                 border: watched ? 'none' : '1px solid var(--border-glass)',

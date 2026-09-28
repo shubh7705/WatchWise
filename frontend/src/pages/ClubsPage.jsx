@@ -15,7 +15,9 @@ export const ClubsPage = ({ onSelectClub, onOpenCreateClub }) => {
         style={{
           padding: '36px',
           margin: '24px 0 36px',
-          background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.15), rgba(6, 182, 212, 0.15))',
+          background: 'var(--bg-surface)',
+          border: '1px solid var(--border-subtle)',
+          borderRadius: 'var(--radius-md)',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
@@ -24,21 +26,21 @@ export const ClubsPage = ({ onSelectClub, onOpenCreateClub }) => {
         }}
       >
         <div>
-          <span className="badge badge-purple" style={{ marginBottom: '10px' }}>
-            <Sparkles size={12} /> Cinephile Communities
+          <span className="badge badge-surface" style={{ marginBottom: '10px' }}>
+            Communities
           </span>
           <h1 style={{ fontSize: 'clamp(1.8rem, 3.5vw, 2.5rem)', fontWeight: 900, marginBottom: '8px' }}>
-            WatchWise Movie Clubs
+            Movie Clubs
           </h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', maxWidth: '600px' }}>
-            Join dedicated movie clubs, participate in lively film debates, share behind-the-scenes trivia, and discover curated recommendations.
+            Participate in film discussions, share thoughts, and explore community posts.
           </p>
         </div>
 
         <button
           onClick={onOpenCreateClub}
           className="btn btn-primary btn-lg"
-          style={{ borderRadius: 'var(--radius-full)' }}
+          style={{ borderRadius: 'var(--radius-sm)' }}
         >
           <Plus size={18} /> Start a New Club
         </button>
@@ -97,7 +99,7 @@ export const ClubsPage = ({ onSelectClub, onOpenCreateClub }) => {
                         color: 'var(--text-secondary)'
                       }}
                     >
-                      <Users size={12} /> {club.members_count || club.members?.length || 0} members
+                      <Users size={12} /> {club.members?.length || 1} {club.members?.length === 1 ? 'member' : 'members'}
                     </span>
 
                     {isMember && (
@@ -145,7 +147,7 @@ export const ClubsPage = ({ onSelectClub, onOpenCreateClub }) => {
                 <button
                   onClick={() => joinClub(club.id)}
                   className={`btn btn-sm ${isMember ? 'btn-secondary' : 'btn-primary'}`}
-                  style={{ borderRadius: 'var(--radius-full)' }}
+                  style={{ borderRadius: 'var(--radius-sm)' }}
                 >
                   {isMember ? 'Leave Club' : 'Join Club'}
                 </button>
