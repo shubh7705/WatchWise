@@ -89,6 +89,15 @@ Optional demo data is available via `python manage.py seed_data`.
 From `frontend`, run `npm ci` and `npm run dev`. Open
 `http://localhost:5173`. Vite forwards API requests to Django on port 8000.
 
+### Vercel frontend and Render backend
+
+Set the Vercel project root to `frontend` and its production `VITE_API_URL` to
+`/api`. The rewrites in `frontend/vercel.json` forward API and media requests
+to the Render service. Redeploy the frontend after changing the build environment.
+On Render, set `CSRF_TRUSTED_ORIGINS=https://watch-wise.vercel.app` and
+`COOKIE_SECURE=True`. Django includes Render's assigned hostname in
+`ALLOWED_HOSTS` automatically.
+
 ### Containers
 
 Run `docker compose up --build` with the root environment file in place.

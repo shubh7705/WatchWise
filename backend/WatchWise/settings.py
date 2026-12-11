@@ -32,6 +32,9 @@ def env_list(name, default=''):
 
 
 ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', 'localhost,127.0.0.1,[::1]')
+render_host = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+if render_host and render_host not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(render_host)
 CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS')
 SESSION_COOKIE_SECURE = config('COOKIE_SECURE', default=False, cast=bool)
 CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
