@@ -91,9 +91,10 @@ From `frontend`, run `npm ci` and `npm run dev`. Open
 
 ### Vercel frontend and Render backend
 
-Set the Vercel project root to `frontend` and its production `VITE_API_URL` to
-`/api`. The rewrites in `frontend/vercel.json` forward API and media requests
-to the Render service. Redeploy the frontend after changing the build environment.
+Vercel can build from the repository root or from `frontend`. Both configurations
+build the SPA in Vercel mode, where the API path is `/api`, and forward API and
+media requests to Render. Deploy the latest `main` commit to Production to apply
+changes to the frontend and its proxy rules.
 On Render, set `CSRF_TRUSTED_ORIGINS=https://watch-wise.vercel.app` and
 `COOKIE_SECURE=True`. Django includes Render's assigned hostname in
 `ALLOWED_HOSTS` automatically.

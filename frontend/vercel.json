@@ -1,4 +1,5 @@
 {
+  "buildCommand": "npm run build -- --mode vercel",
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://watchwise-1-lm79.onrender.com/api/:path*" },
     { "source": "/media/:path*", "destination": "https://watchwise-1-lm79.onrender.com/media/:path*" },
