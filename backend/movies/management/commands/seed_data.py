@@ -13,18 +13,18 @@ class Command(BaseCommand):
 
         # 1. Users
         users_data = [
-            ("shubh", "shubh@example.com", "pass123"),
-            ("shubham", "shubham@example.com", "pass123"),
-            ("sanket", "sanket@example.com", "pass123"),
-            ("India", "india@example.com", "pass123"),
-            ("user1", "user1@example.com", "pass123"),
+            ("shubh", "shubh@example.com"),
+            ("shubham", "shubham@example.com"),
+            ("sanket", "sanket@example.com"),
+            ("India", "india@example.com"),
+            ("user1", "user1@example.com"),
         ]
 
         created_users = {}
-        for username, email, pwd in users_data:
+        for username, email in users_data:
             user, created = User.objects.get_or_create(username=username, defaults={"email": email})
             if created:
-                user.set_password(pwd)
+                user.set_unusable_password()
                 user.save()
             created_users[username] = user
 

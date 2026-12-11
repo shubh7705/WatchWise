@@ -1,31 +1,27 @@
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import {
-  Home,
-  Compass,
-  Film,
-  Users,
-  BookmarkCheck,
-  PlusCircle,
-  Sun,
-  Moon,
-  Search,
-  User,
-  LogOut,
-  ChevronDown,
-  Sparkles,
-  ListPlus
-} from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import { useMovies } from '../context/MovieContext';
+import { Menu, Compass, Users, BookmarkCheck, PlusCircle, Sun, Moon, Search, User, LogOut, ChevronDown, Sparkles, ListPlus } from 'lucide-react';
+import { useAuth } from '../context/useAuth';
+import { useMovies } from '../context/useMovies';
 
 export const Navbar = ({ onOpenAddMovie }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { currentUser, users, switchUser, logout, isAuthenticated, isAdmin } = useAuth();
-  const { theme, toggleTheme, searchQuery, setSearchQuery } = useMovies();
+  const { currentUser, logout, isAuthenticated, isAdmin } = useAuth();
+  const { theme, toggleTheme, showToast } = useMovies();
   const [showUserMenu, setShowUserMenu] = useState(false);
 
+
+  const [navOpen, setNavOpen] = useState(false);
+
+  const [guestSearch, setGuestSearch] = useState('');
+  const inCatalog = ['/explore', '/movies'].includes(location.pathname.replace(/\/$/, ''));
+  const query = new URLSearchParams(location.search).get('q') || '';
+  const search = value => {
+    const params = new URLSearchParams(value ? { q: value } : {});
+    navigate({ pathname: inCatalog ? location.pathname : '/explore', search: params.toString() }, { replace: inCatalog });
+    setNavOpen(false);
+  };
 
   const currentTab = (() => {
     const p = location.pathname;
@@ -40,6 +36,8 @@ export const Navbar = ({ onOpenAddMovie }) => {
   })();
 
   const handleNavigate = (path) => {
+    setNavOpen(false);
+    setShowUserMenu(false);
     navigate(path);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -58,17 +56,10 @@ export const Navbar = ({ onOpenAddMovie }) => {
       }}
     >
       <div
-        className="app-container"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          height: '74px',
-          gap: '16px'
-        }}
+        className="app-container navbar-layout"
       >
         {/* Brand Logo */}
-        <div
+        <button type="button" className="navbar-brand" aria-label="WatchWise home"
           onClick={() => handleNavigate('/')}
           style={{
             display: 'flex',
@@ -79,42 +70,17 @@ export const Navbar = ({ onOpenAddMovie }) => {
             flexShrink: 0
           }}
         >
-          <div
-            style={{
-              width: '42px',
-              height: '42px',
-              borderRadius: '12px',
-              background: 'linear-gradient(135deg, #f59e0b, #d97706)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 4px 18px var(--primary-glow)'
-            }}
-          >
-            <Film size={22} color="#090c15" />
-          </div>
-          <div>
-            <span
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontWeight: 900,
-                fontSize: '1.45rem',
-                letterSpacing: '-0.02em',
-                background: 'linear-gradient(135deg, #ffffff 30%, #f59e0b 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: theme === 'dark' ? 'transparent' : 'var(--text-primary)'
-              }}
-            >
-              Watch<span style={{ color: 'var(--primary)', WebkitTextFillColor: 'var(--primary)' }}>Wise</span>
-            </span>
-          </div>
-        </div>
+          <span className="brand-mark" aria-hidden="true"><i/><i/></span>
+          <span className="brand-name">WatchWise</span>
+        </button>
 
         {/* Search Bar */}
-        <div
+        <form role="search" onSubmit={event => {
+          event.preventDefault();
+          search(isAuthenticated ? query : guestSearch);
+        }}
           style={{
             flex: 1,
-            maxWidth: '320px',
             position: 'relative',
             display: 'flex',
             alignItems: 'center'
@@ -133,14 +99,13 @@ export const Navbar = ({ onOpenAddMovie }) => {
             }}
           />
           <input
-            type="text"
+            aria-label="Search movies, genres and languages"
+            type="search"
             placeholder="Search movies, genres, languages..."
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              if (!location.pathname.startsWith('/explore') && !location.pathname.startsWith('/movies')) {
-                handleNavigate('/explore');
-              }
+            value={isAuthenticated ? query : guestSearch}
+            onChange={event => {
+              if (isAuthenticated) search(event.target.value);
+              else setGuestSearch(event.target.value);
             }}
             className="input-modern"
             style={{
@@ -151,31 +116,29 @@ export const Navbar = ({ onOpenAddMovie }) => {
               borderRadius: 'var(--radius-sm)'
             }}
           />
-        </div>
+        </form>
 
         {/* Main Nav Links */}
-        <nav
+        <nav id="primary-navigation" aria-label="Main navigation"
+          className={navOpen ? 'primary-nav is-open' : 'primary-nav'}
           style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            flexWrap: 'nowrap'
+            alignItems: 'center', gap: '6px'
           }}
         >
           <button
-            onClick={() => handleNavigate('/')}
+            aria-label="Discover" onClick={() => handleNavigate('/')}
             className={`btn btn-sm ${currentTab === 'home' ? 'btn-primary' : 'btn-ghost'}`}
             style={{ borderRadius: 'var(--radius-sm)' }}
             title="Personalized Recommendations & Watch History Stream"
           >
-            <Sparkles size={16} />
-            <span>Home</span>
+            <Sparkles size={19} />
+            <span>Discover</span>
           </button>
 
           {isAuthenticated && (
             <>
               <button
-                onClick={() => handleNavigate('/explore')}
+                aria-label="Explore" onClick={() => handleNavigate('/explore')}
                 className={`btn btn-sm ${currentTab === 'explore' ? 'btn-primary' : 'btn-ghost'}`}
                 style={{ borderRadius: 'var(--radius-sm)' }}
                 title="Full Catalog with Filters, Search & Sorting"
@@ -185,7 +148,7 @@ export const Navbar = ({ onOpenAddMovie }) => {
               </button>
 
               <button
-                onClick={() => handleNavigate('/playlists')}
+                aria-label="Playlists" onClick={() => handleNavigate('/playlists')}
                 className={`btn btn-sm ${currentTab === 'playlists' ? 'btn-primary' : 'btn-ghost'}`}
                 style={{ borderRadius: 'var(--radius-sm)' }}
               >
@@ -194,7 +157,7 @@ export const Navbar = ({ onOpenAddMovie }) => {
               </button>
 
               <button
-                onClick={() => handleNavigate('/clubs')}
+                aria-label="Clubs" onClick={() => handleNavigate('/clubs')}
                 className={`btn btn-sm ${currentTab === 'clubs' ? 'btn-primary' : 'btn-ghost'}`}
                 style={{ borderRadius: 'var(--radius-sm)' }}
               >
@@ -203,7 +166,7 @@ export const Navbar = ({ onOpenAddMovie }) => {
               </button>
 
               <button
-                onClick={() => handleNavigate('/profile')}
+                aria-label="Watchlist" onClick={() => handleNavigate('/profile')}
                 className={`btn btn-sm ${currentTab === 'profile' ? 'btn-primary' : 'btn-ghost'}`}
                 style={{ borderRadius: 'var(--radius-sm)' }}
               >
@@ -215,7 +178,7 @@ export const Navbar = ({ onOpenAddMovie }) => {
 
           {isAdmin && (
             <button
-              onClick={onOpenAddMovie}
+              onClick={() => { setNavOpen(false); onOpenAddMovie(); }}
               className="btn btn-sm btn-secondary"
               style={{
                 borderRadius: 'var(--radius-sm)',
@@ -231,7 +194,12 @@ export const Navbar = ({ onOpenAddMovie }) => {
         </nav>
 
         {/* Right Controls: Theme + User / Demo Switcher */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+        <div className="navbar-controls">
+          <button type="button" className="btn btn-secondary navbar-toggle" aria-label="Navigation menu"
+            aria-expanded={navOpen} aria-controls="primary-navigation"
+            onClick={() => { setNavOpen(!navOpen); setShowUserMenu(false); }}>
+            <Menu size={18} />
+          </button>
           {/* Theme Toggle */}
           <button
             onClick={toggleTheme}
@@ -244,7 +212,7 @@ export const Navbar = ({ onOpenAddMovie }) => {
             }}
             aria-label="Toggle Theme"
           >
-            {theme === 'dark' ? <Sun size={17} color="#f59e0b" /> : <Moon size={17} />}
+            {theme === 'dark' ? <Sun size={17} color="currentColor" /> : <Moon size={17} />}
           </button>
 
           {/* User Profile / Switcher Dropdown */}
@@ -252,7 +220,10 @@ export const Navbar = ({ onOpenAddMovie }) => {
             {isAuthenticated ? (
               <div>
                 <button
-                  onClick={() => setShowUserMenu(!showUserMenu)}
+                  className="account-toggle"
+                  aria-label={`Account menu for ${currentUser.username}`}
+                  aria-expanded={showUserMenu}
+                  onClick={() => { setShowUserMenu(!showUserMenu); setNavOpen(false); }}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -284,7 +255,7 @@ export const Navbar = ({ onOpenAddMovie }) => {
                         fontWeight: 800,
                         padding: '1px 6px',
                         borderRadius: 'var(--radius-sm)',
-                        background: 'rgba(245, 158, 11, 0.15)',
+                        background: 'rgba(158, 87, 255, 0.15)',
                         color: 'var(--primary)',
                         border: '1px solid var(--border-focus)'
                       }}
@@ -319,7 +290,7 @@ export const Navbar = ({ onOpenAddMovie }) => {
                       <span
                         className="badge"
                         style={{
-                          background: isAdmin ? 'rgba(245, 158, 11, 0.15)' : 'var(--bg-surface)',
+                          background: isAdmin ? 'rgba(158, 87, 255, 0.15)' : 'var(--bg-surface)',
                           color: isAdmin ? 'var(--primary)' : 'var(--text-muted)',
                           border: `1px solid ${isAdmin ? 'var(--border-focus)' : 'var(--border-subtle)'}`,
                           fontSize: '0.7rem',
@@ -345,8 +316,9 @@ export const Navbar = ({ onOpenAddMovie }) => {
                     <hr style={{ border: 'none', borderTop: '1px solid var(--border-subtle)', margin: '8px 0' }} />
 
                     <button
-                      onClick={() => {
-                        logout();
+                      onClick={async () => {
+                        const result = await logout();
+                        if (!result.success) showToast(result.message, "error");
                         setShowUserMenu(false);
                       }}
                       className="btn btn-danger"

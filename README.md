@@ -66,39 +66,50 @@ git clone https://github.com/shubh7705/watchwise.git
 cd watchwise
 ```
 
-### 1. Backend (Django)
-```bash
-cd backend
-python -m venv venv
+### Configuration
 
-# Windows
-venv\Scripts\activate
+Copy `.env.example` to `.env` in the project root. Generate a unique `SECRET_KEY`
+with `python -c "import secrets; print(secrets.token_urlsafe(64))"`. Configure
+`DATABASE_URL` for PostgreSQL and `TMDB_API_KEY` for optional staff autofill.
+For HTTPS deployments set `COOKIE_SECURE=True` and list the public hostname in
+`ALLOWED_HOSTS`. Prefer serving the frontend and API from the same origin.
+For a trusted reverse proxy that terminates HTTPS, set the external HTTPS origin
+in `CSRF_TRUSTED_ORIGINS`. Keep the root environment file private.
 
-# Linux / Mac
-source venv/bin/activate
+### Run locally
 
-pip install -r requirements.txt
-python manage.py migrate
-python manage.py runserver
-```
-Backend API will be running at **`http://127.0.0.1:8000/`**.
+From `backend`, install `requirements.txt` in a virtual environment, then run
+`python manage.py migrate` and `python manage.py collectstatic --noinput`.
+Start the API with `python -m waitress --listen=127.0.0.1:8000 WatchWise.wsgi:application`.
+The local preview reuses database connections across requests. Restart it after backend code changes. Use
+`python manage.py createsuperuser` to create a catalog administrator. Existing
+Django staff and superusers also have catalog access. Signup creates regular accounts.
+Optional demo data is available via `python manage.py seed_data`.
 
-### 2. Frontend (React + Vite)
-```bash
-cd frontend
-npm install
-npm run dev
-```
-Open **`http://localhost:5173`** in your browser.
+From `frontend`, run `npm ci` and `npm run dev`. Open
+`http://localhost:5173`. Vite forwards API requests to Django on port 8000.
 
-### 3. Run with Docker (Full-Stack Containerized) 🐳
+### Containers
 
-```bash
-# Build and launch both backend and frontend containers
-docker compose up --build
-```
-- Frontend UI: **`http://localhost:5173`** or **`http://localhost:80`**
-- Backend REST API: **`http://localhost:8000/`**
+Run `docker compose up --build` with the root environment file in place.
+The frontend is available on ports 5173 and 80. The root Dockerfile also serves
+the SPA and API together on port 8000. Both backends run Django migrations at startup.
+When reusing an existing Compose SQLite data volume, its database is now
+mounted at `/app/data/db.sqlite3`. PostgreSQL deployments use `DATABASE_URL`.
+
+### SQLite transfer
+
+After applying the Django schema migrations to PostgreSQL, back up the destination.
+Run `python backend/migrate_sqlite_to_postgres.py path/to/db.sqlite3` for a
+transactional import of application data, profiles and Django authorization
+relationships. Use a distinct `--source-name` for each independent SQLite source
+and reuse that name for retries. Imported records retain their source timestamps.
+Copy uploaded files alongside the database migration to preserve profile image paths.
+
+### Tests
+
+From `backend`, run `python manage.py test` with a development database.
+From `frontend`, run `npm run lint` and `npm run build`.
 
 ## 🌐 Live Demo
 

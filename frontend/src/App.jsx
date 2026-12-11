@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { BrowserRouter, Routes, Route, useNavigate, Navigate } from 'react-router-dom';
-import { AuthProvider, useAuth } from './context/AuthContext';
-import { MovieProvider, useMovies } from './context/MovieContext';
+import { BrowserRouter, Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import { useAuth } from './context/useAuth';
+import { MovieProvider } from './context/MovieContext';
 import { Navbar } from './components/Navbar';
 import { Toast } from './components/Toast';
 import { AddMovieModal } from './components/AddMovieModal';
@@ -21,14 +22,16 @@ import { SignupPage } from './pages/SignupPage';
 
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated } = useAuth();
+  const location = useLocation();
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />;
   }
   return children;
 };
 
 function MainLayout() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [isAddMovieModalOpen, setIsAddMovieModalOpen] = useState(false);
   const [isCreateClubModalOpen, setIsCreateClubModalOpen] = useState(false);
 
@@ -141,8 +144,8 @@ function MainLayout() {
             path="/login"
             element={
               <LoginPage
-                onNavigateToSignup={() => navigate('/signup')}
-                onSuccess={() => navigate('/')}
+                onNavigateToSignup={() => navigate('/signup', { state: location.state })}
+                onSuccess={() => navigate(location.state?.from || '/', { replace: true })}
               />
             }
           />
@@ -150,8 +153,8 @@ function MainLayout() {
             path="/signup"
             element={
               <SignupPage
-                onNavigateToLogin={() => navigate('/login')}
-                onSuccess={() => navigate('/')}
+                onNavigateToLogin={() => navigate('/login', { state: location.state })}
+                onSuccess={() => navigate(location.state?.from || '/', { replace: true })}
               />
             }
           />
@@ -181,38 +184,7 @@ function MainLayout() {
       {/* Floating Toast notification */}
       <Toast />
 
-      {/* Footer */}
-      <footer
-        style={{
-          borderTop: '1px solid var(--border-subtle)',
-          padding: '36px 0',
-          background: 'var(--bg-surface)',
-          marginTop: 'auto'
-        }}
-      >
-        <div
-          className="app-container"
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '16px',
-            color: 'var(--text-muted)',
-            fontSize: '0.88rem'
-          }}
-        >
-          <div>
-            <span style={{ fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'var(--font-display)' }}>
-              Watch<span style={{ color: 'var(--primary)' }}>Wise</span>
-            </span>{' '}
-            : Movie discovery, watchlist tracking, and discussion clubs.
-          </div>
-          <div>
-            Powered by TMDb & React. Built with precision.
-          </div>
-        </div>
-      </footer>
+      <footer className="site-footer"><div className="app-container"><strong>WatchWise</strong><span>Movie data from TMDb</span></div></footer>
     </div>
   );
 }

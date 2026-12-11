@@ -1,32 +1,22 @@
 import React, { useMemo } from 'react';
-import {
-  Film,
-  Sparkles,
-  Search,
-  Filter,
-  ArrowUpDown,
-  Plus,
-  SlidersHorizontal,
-  BookmarkCheck,
-  RotateCcw
-} from 'lucide-react';
-import { useMovies } from '../context/MovieContext';
-import { useAuth } from '../context/AuthContext';
-import { HeroSpotlight } from '../components/HeroSpotlight';
+import { Film, ArrowUpDown, Plus, RotateCcw } from 'lucide-react';
+import { useMovies } from '../context/useMovies';
+import { useSearchParams } from 'react-router-dom';
+import { useAuth } from '../context/useAuth';
 import { MovieCard } from '../components/MovieCard';
 
 export const MoviesPage = ({ onSelectMovie, onOpenAddMovie }) => {
   const {
     movies,
     genres,
-    searchQuery,
-    setSearchQuery,
     selectedGenre,
     setSelectedGenre,
     sortBy,
     setSortBy,
     getMovieRatingStats
   } = useMovies();
+  const [params, setParams] = useSearchParams();
+  const searchQuery = params.get('q') || '';
   const { isAdmin } = useAuth();
 
   // Filter and sort movies
@@ -41,11 +31,13 @@ export const MoviesPage = ({ onSelectMovie, onOpenAddMovie }) => {
     // Filter by text search
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
+      const matchingGenres = new Set(genres.filter(g => g.name.toLowerCase().includes(q)).map(g => g.id));
       list = list.filter(
         m =>
           m.title.toLowerCase().includes(q) ||
           m.overview?.toLowerCase().includes(q) ||
-          m.language?.toLowerCase().includes(q)
+          m.language?.toLowerCase().includes(q) ||
+          m.genres?.some(id => matchingGenres.has(id))
       );
     }
 
@@ -69,15 +61,10 @@ export const MoviesPage = ({ onSelectMovie, onOpenAddMovie }) => {
     }
 
     return list;
-  }, [movies, searchQuery, selectedGenre, sortBy]);
+  }, [movies, genres, searchQuery, selectedGenre, sortBy, getMovieRatingStats]);
 
   return (
     <div className="app-container" style={{ paddingBottom: '60px' }}>
-      {/* Featured Spotlight Banner (Shown when not actively searching) */}
-      {!searchQuery && !selectedGenre && (
-        <HeroSpotlight onSelectMovie={onSelectMovie} />
-      )}
-
       {/* Discovery Filters Bar */}
       <div
         className="glass-panel"
@@ -115,7 +102,7 @@ export const MoviesPage = ({ onSelectMovie, onOpenAddMovie }) => {
               <Film size={18} />
             </div>
             <div>
-              <h2 style={{ fontSize: '1.25rem', fontWeight: 800 }}>Explore Catalog</h2>
+              <h2 style={{ fontSize: '1.25rem', fontWeight: 800 }}>Explore movies</h2>
               <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                 Showing {filteredMovies.length} {filteredMovies.length === 1 ? 'title' : 'titles'}
               </span>
@@ -179,7 +166,7 @@ export const MoviesPage = ({ onSelectMovie, onOpenAddMovie }) => {
               fontSize: '0.82rem',
               fontWeight: 600,
               background: selectedGenre === null ? 'var(--primary)' : 'var(--bg-surface-elevated)',
-              color: selectedGenre === null ? '#090c15' : 'var(--text-secondary)',
+              color: selectedGenre === null ? 'white' : 'var(--text-secondary)',
               border: selectedGenre === null ? '1px solid var(--primary)' : '1px solid var(--border-subtle)',
               cursor: 'pointer',
               whiteSpace: 'nowrap',
@@ -201,7 +188,7 @@ export const MoviesPage = ({ onSelectMovie, onOpenAddMovie }) => {
                   fontSize: '0.82rem',
                   fontWeight: 600,
                   background: isSelected ? 'var(--primary)' : 'var(--bg-surface-elevated)',
-                  color: isSelected ? '#090c15' : 'var(--text-secondary)',
+                  color: isSelected ? 'white' : 'var(--text-secondary)',
                   border: isSelected ? '1px solid var(--primary)' : '1px solid var(--border-subtle)',
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
@@ -244,7 +231,7 @@ export const MoviesPage = ({ onSelectMovie, onOpenAddMovie }) => {
           ) : (
             <button
               onClick={() => {
-                setSearchQuery('');
+                setParams({}, { replace: true });
                 setSelectedGenre(null);
               }}
               className="btn btn-secondary"

@@ -1,112 +1,59 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import {
-  initialMovies,
-  initialGenres,
-  initialReviews,
-  initialWatchHistory,
-  initialClubs,
-  initialPlaylists
-} from '../data/initialData';
-import { useAuth } from './AuthContext';
-import { api } from '../services/api';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useAuth } from './useAuth';
+import { collection, request } from '../services/api';
 
-const MovieContext = createContext();
-
-export const RATING_LEVELS = [
-  { value: 1, label: 'Skip', color: '#ef4444', description: 'Not worth your time' },
-  { value: 2, label: 'Time Pass', color: '#f97316', description: 'Decent one-time watch' },
-  { value: 3, label: 'Go For It', color: '#eab308', description: 'Good entertaining movie' },
-  { value: 4, label: 'Must Watch', color: '#3b82f6', description: 'Highly recommended' },
-  { value: 5, label: 'Perfection', color: '#10b981', description: 'Flawless work' }
-];
-
-export const MOODS = [
-  { id: 'adrenaline', label: 'Action', desc: 'Fast, explosive and intense pacing', color: '#f43f5e', bg: 'rgba(244, 63, 94, 0.12)' },
-  { id: 'mind-bending', label: 'Mystery & Thriller', desc: 'Deep twists, psychology and suspense', color: '#0284c7', bg: 'rgba(2, 132, 199, 0.12)' },
-  { id: 'emotional', label: 'Drama', desc: 'Emotional depth and character journeys', color: '#e11d48', bg: 'rgba(225, 29, 72, 0.12)' },
-  { id: 'romantic', label: 'Romance', desc: 'Love stories and memorable relationships', color: '#fb7185', bg: 'rgba(251, 113, 133, 0.12)' },
-  { id: 'popcorn', label: 'Comedy & Entertainment', desc: 'Accessible entertainment and laughs', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.12)' },
-  { id: 'dark', label: 'Crime & Noir', desc: 'Underworld tension and gritty storylines', color: '#64748b', bg: 'rgba(100, 116, 139, 0.12)' },
-  { id: 'masterpiece', label: 'Critically Acclaimed', desc: 'Celebrated direction and storytelling', color: '#10b981', bg: 'rgba(16, 185, 129, 0.12)' }
-];
+import { MovieContext } from './useMovies';
 
 export const MovieProvider = ({ children }) => {
-  const { currentUser, isAdmin } = useAuth();
+  const { currentUser } = useAuth();
 
-  // Storage synced state
-  const [movies, setMovies] = useState(() => {
-    const saved = localStorage.getItem('watchwise_movies_v2');
-    return saved ? JSON.parse(saved) : initialMovies;
-  });
-
-  const [genres, setGenres] = useState(initialGenres);
-
-  const [reviews, setReviews] = useState(() => {
-    const saved = localStorage.getItem('watchwise_reviews_v2');
-    return saved ? JSON.parse(saved) : initialReviews;
-  });
-
-  const [watchHistory, setWatchHistory] = useState(() => {
-    const saved = localStorage.getItem('watchwise_watch_history');
-    return saved ? JSON.parse(saved) : initialWatchHistory;
-  });
-
-  const [clubs, setClubs] = useState(() => {
-    const saved = localStorage.getItem('watchwise_clubs');
-    return saved ? JSON.parse(saved) : initialClubs;
-  });
-
-  const [playlists, setPlaylists] = useState(() => {
-    const saved = localStorage.getItem('watchwise_playlists');
-    return saved ? JSON.parse(saved) : initialPlaylists;
-  });
-
-  // Fetch initial data from Django backend API
+  const [movies, setMovies] = useState([]);
+  const [genres, setGenres] = useState([]);
+  const [reviews, setReviews] = useState([]);
+  const [playlists, setPlaylists] = useState([]);
+  const [catalogReady, setCatalogReady] = useState(false);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    async function loadBackendData() {
-      try {
-        const [moviesRes, genresRes, reviewsRes, playlistsRes, clubsRes, watchlistRes] = await Promise.all([
-          api.getMovies(),
-          api.getGenres(),
-          api.getReviews(),
-          api.getPlaylists(),
-          api.getClubs(),
-          api.getWatchlist(currentUser?.id),
-        ]);
+    let active = true;
+    Promise.all([
+      collection('/movies/', 'movies'), request('/genres/'),
+      collection('/reviews/', 'reviews'), collection('/playlists/', 'playlists'),
+    ]).then(([catalog, categories, ratings, lists]) => {
+      if (!active) return;
+      setMovies(catalog); setGenres(categories.genres); setReviews(ratings); setPlaylists(lists);
+      setCatalogReady(true);
+    }).catch(e => { if (active) setError(e.message); });
+    return () => { active = false; };
+  }, [attempt]);
 
-        if (moviesRes?.movies?.length) {
-          setMovies(moviesRes.movies);
-        }
-        if (genresRes?.genres?.length) {
-          setGenres(genresRes.genres);
-        }
-        if (reviewsRes?.reviews?.length) {
-          setReviews(reviewsRes.reviews);
-        }
-        if (playlistsRes?.playlists?.length) {
-          setPlaylists(playlistsRes.playlists);
-        }
-        if (clubsRes?.clubs?.length) {
-          setClubs(clubsRes.clubs);
-        }
-        if (watchlistRes?.watched) {
-          const formattedWatch = watchlistRes.watched.map(mId => ({
-            user_id: currentUser?.id || 1,
-            movie_id: mId,
-            watched_at: new Date().toISOString()
-          }));
-          setWatchHistory(formattedWatch);
-        }
-      } catch (err) {
-        console.info('Using local cached store:', err.message);
-      }
-    }
+  if (error) return <p role="alert">{error} <button onClick={() => { setError(''); setAttempt(a => a + 1); }}>Retry</button></p>;
+  const catalog = { movies, setMovies, genres, setGenres, reviews, setReviews, playlists, setPlaylists };
+  return <AccountMovies key={currentUser?.id ?? 'guest'} catalog={catalog} catalogReady={catalogReady}
+    currentUser={currentUser}>{children}</AccountMovies>;
+};
 
-    loadBackendData();
-  }, [currentUser?.id]);
+function AccountMovies({ children, catalog, catalogReady, currentUser }) {
+  const { movies, setMovies, genres, setGenres, reviews, setReviews, playlists, setPlaylists } = catalog;
+  const { pathname } = useLocation();
+  const [clubs, setClubs] = useState([]);
+  const [watchHistory, setWatchHistory] = useState([]);
+  const [accountReady, setAccountReady] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const userId = currentUser?.id;
+  useEffect(() => {
+    let active = true;
+    Promise.all([collection('/clubs/', 'clubs'), userId ? request('/watchlist/') : { history: [] }])
+      .then(([groups, watch]) => {
+        if (!active) return;
+        setClubs(groups); setWatchHistory(watch.history); setAccountReady(true);
+      }).catch(error => { if (active) setLoadError(error.message); });
+    return () => { active = false; };
+  }, [userId, attempt]);
 
   // UI state
-  const [searchQuery, setSearchQuery] = useState('');
   const [selectedGenre, setSelectedGenre] = useState(null);
   const [sortBy, setSortBy] = useState('recommended');
   const [theme, setTheme] = useState(() => {
@@ -119,26 +66,6 @@ export const MovieProvider = ({ children }) => {
   const [isPlaylistModalOpen, setIsPlaylistModalOpen] = useState(false);
   const [playlistTargetMovie, setPlaylistTargetMovie] = useState(null);
 
-
-  useEffect(() => {
-    localStorage.setItem('watchwise_movies_v2', JSON.stringify(movies));
-  }, [movies]);
-
-  useEffect(() => {
-    localStorage.setItem('watchwise_reviews_v2', JSON.stringify(reviews));
-  }, [reviews]);
-
-  useEffect(() => {
-    localStorage.setItem('watchwise_watch_history', JSON.stringify(watchHistory));
-  }, [watchHistory]);
-
-  useEffect(() => {
-    localStorage.setItem('watchwise_clubs', JSON.stringify(clubs));
-  }, [clubs]);
-
-  useEffect(() => {
-    localStorage.setItem('watchwise_playlists', JSON.stringify(playlists));
-  }, [playlists]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -206,509 +133,94 @@ export const MovieProvider = ({ children }) => {
     };
   };
 
-  const addOrUpdateReview = async ({ movieId, rating, reviewText, containsSpoiler = false }) => {
-    if (!currentUser) {
-      showToast('Please log in to submit a review', 'error');
-      return false;
-    }
-
-    const mId = Number(movieId);
-    const rat = Number(rating);
-    const ratingObj = RATING_LEVELS.find(r => r.value === rat);
-    const existingIndex = reviews.findIndex(r => r.movie_id === mId && r.user_id === currentUser.id);
-
-    // Sync with backend API
-    api.saveReview({
-      movie_id: mId,
-      user_id: currentUser.id,
-      rating: rat,
-      review_text: reviewText.trim(),
-      contains_spoiler: !!containsSpoiler
-    });
-
-    if (existingIndex > -1) {
-      const updated = [...reviews];
-      updated[existingIndex] = {
-        ...updated[existingIndex],
-        rating: rat,
-        rating_label: ratingObj ? ratingObj.label : 'Rated',
-        review_text: reviewText.trim(),
-        contains_spoiler: !!containsSpoiler,
-        updated_at: new Date().toISOString()
-      };
-      setReviews(updated);
-      showToast('Your review has been updated in database!');
-    } else {
-      const newReview = {
-        id: Date.now(),
-        movie_id: mId,
-        user_id: currentUser.id,
-        username: currentUser.username,
-        user_avatar: currentUser.avatar,
-        rating: rat,
-        rating_label: ratingObj ? ratingObj.label : 'Rated',
-        review_text: reviewText.trim(),
-        contains_spoiler: !!containsSpoiler,
-        created_at: new Date().toISOString()
-      };
-      setReviews(prev => [newReview, ...prev]);
-      showToast('Review and rating published.');
-    }
-
-    return true;
-  };
-
-  const deleteReview = (reviewId) => {
-    api.deleteReview(reviewId);
-    setReviews(prev => prev.filter(r => r.id !== reviewId));
-    showToast('Review removed.');
-  };
-
-  // Watchlist & History
-  const isWatched = (movieId, userId = currentUser?.id) => {
-    if (!userId) return false;
-    return watchHistory.some(w => w.movie_id === Number(movieId) && w.user_id === userId);
-  };
-
-  const toggleWatch = (movieId) => {
-    if (!currentUser) {
-      showToast('Please log in to update your watchlist.', 'error');
-      return false;
-    }
-
-    const mId = Number(movieId);
-    const alreadyWatched = isWatched(mId, currentUser.id);
-    const movieObj = movies.find(m => m.id === mId);
-    const movieTitle = movieObj ? movieObj.title : 'Movie';
-
-    // Sync with backend API
-    api.toggleWatchlist(mId, currentUser.id);
-
-    if (alreadyWatched) {
-      setWatchHistory(prev => prev.filter(w => !(w.movie_id === mId && w.user_id === currentUser.id)));
-      showToast(`Removed "${movieTitle}" from watchlist.`);
-      return false;
-    } else {
-      const entry = {
-        user_id: currentUser.id,
-        movie_id: mId,
-        watched_at: new Date().toISOString()
-      };
-      setWatchHistory(prev => [entry, ...prev]);
-      showToast(`Marked "${movieTitle}" as watched.`);
-      return true;
-    }
-  };
-
-  // Playlist management
-  const createPlaylist = async ({ title, description, cover }) => {
-    if (!currentUser) return null;
-
-    const newPlaylist = {
-      id: Date.now(),
-      title: title.trim(),
-      description: description?.trim() || '',
-      cover: cover?.trim() || 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=500&q=80',
-      created_by: currentUser.id,
-      created_by_name: currentUser.username,
-      movies: [],
-      created_at: new Date().toISOString()
-    };
-
-    setPlaylists(prev => [newPlaylist, ...prev]);
-    showToast(`Playlist "${newPlaylist.title}" saved to database!`);
-
-    // Sync with backend
-    const res = await api.createPlaylist({
-      title: newPlaylist.title,
-      description: newPlaylist.description,
-      cover: newPlaylist.cover,
-      user_id: currentUser.id
-    });
-
-    if (res?.playlist?.id) {
-      setPlaylists(prev => prev.map(p => p.id === newPlaylist.id ? { ...p, id: res.playlist.id } : p));
-    }
-
-    return newPlaylist;
-  };
-
-  const addMovieToPlaylist = (playlistId, movieId) => {
-    const mId = Number(movieId);
-    const movie = movies.find(m => m.id === mId);
-
-    // Sync with backend
-    api.togglePlaylistMovie(playlistId, mId);
-
-    setPlaylists(prev => prev.map(p => {
-      if (p.id === Number(playlistId)) {
-        if (p.movies.includes(mId)) {
-          showToast(`Already in "${p.title}"`, 'info');
-          return p;
-        }
-        showToast(`Added "${movie?.title || 'Movie'}" to "${p.title}".`);
-        return {
-          ...p,
-          cover: p.cover || movie?.poster,
-          movies: [...p.movies, mId]
-        };
-      }
-      return p;
-    }));
-  };
-
-  const removeMovieFromPlaylist = (playlistId, movieId) => {
-    api.togglePlaylistMovie(playlistId, Number(movieId));
-    setPlaylists(prev => prev.map(p => {
-      if (p.id === Number(playlistId)) {
-        return {
-          ...p,
-          movies: p.movies.filter(id => id !== Number(movieId))
-        };
-      }
-      return p;
-    }));
-    showToast('Removed from playlist');
-  };
-
-  const deletePlaylist = (playlistId) => {
-    api.deletePlaylist(playlistId);
-    setPlaylists(prev => prev.filter(p => p.id !== Number(playlistId)));
-    showToast('Playlist deleted');
-  };
-
-  // Add Movie (Admin Only)
-  const addMovie = async (movieData) => {
-    if (!isAdmin) {
-      showToast('Permission denied: Only admins can add movies.', 'error');
+  async function confirmed(path, method, data, apply, message) {
+    try {
+      const result = await request(path, method, data);
+      apply(result);
+      if (message) showToast(message);
+      return result;
+    } catch (error) {
+      showToast(error.message, 'error');
       return null;
     }
+  }
 
-    const parseNum = (val, fallback = 0.0) => {
-      if (val === undefined || val === null || val === '') return fallback;
-      const n = Number(val);
-      return isNaN(n) ? fallback : n;
-    };
+  function put(setRows, row) {
+    setRows(rows => rows.some(item => item.id === row.id)
+      ? rows.map(item => item.id === row.id ? { ...item, ...row } : item)
+      : [row, ...rows]);
+  }
 
-    const newMovie = {
-      id: Date.now(),
-      title: movieData.title.trim(),
-      original_title: movieData.original_title || movieData.title.trim(),
-      original_language: movieData.original_language || 'en',
-      overview: movieData.overview?.trim() || '',
-      release_year: Number(movieData.release_year) || new Date().getFullYear(),
-      release_date: movieData.release_date || '',
-      language: movieData.language || 'English',
-      duration_minutes: Number(movieData.duration_minutes) || 120,
-      vote_average: Math.round((parseNum(movieData.vote_average, 0.0) + Number.EPSILON) * 10) / 10,
-      vote_count: Math.round(parseNum(movieData.vote_count, 0)),
-      popularity: Math.round((parseNum(movieData.popularity, 0.0) + Number.EPSILON) * 10) / 10,
-      poster: movieData.poster?.trim() || 'https://image.tmdb.org/t/p/w500/yUtaHkL2SDIAZhRApZAyQrAXygn.jpg',
-      backdrop: movieData.backdrop?.trim() || movieData.poster?.trim() || 'https://image.tmdb.org/t/p/original/yUtaHkL2SDIAZhRApZAyQrAXygn.jpg',
-      genres: movieData.genres || [1],
-      created_by: currentUser ? currentUser.id : 1,
-      created_at: new Date().toISOString(),
-      featured: false,
-      tagline: movieData.tagline || '',
-      trailer_url: movieData.trailer_url || 'https://www.youtube.com/watch?v=tQ0mzXRk-oI',
-      streaming_on: movieData.streaming_on || ['Prime Video'],
-      mood_tags: movieData.mood_tags || ['adrenaline', 'popcorn'],
-      tmdb_id: movieData.tmdb_id || null,
-      user_id: currentUser?.id,
-      username: currentUser?.username
-    };
+  const addOrUpdateReview = ({ movieId, rating, reviewText, containsSpoiler }) =>
+    confirmed('/reviews/', 'POST', { movie_id: movieId, rating, review_text: reviewText, contains_spoiler: containsSpoiler },
+      ({ review }) => put(setReviews, review), 'Review saved.');
+  const deleteReview = id => confirmed(`/reviews/${id}/`, 'DELETE', undefined,
+    () => setReviews(rows => rows.filter(r => r.id !== id)), 'Review removed.');
 
-    setMovies(prev => [newMovie, ...prev]);
-    showToast(`"${newMovie.title}" saved to database!`);
+  const isWatched = id => watchHistory.some(row => row.movie_id === Number(id));
+  const toggleWatch = id => confirmed('/watchlist/', 'POST', { movie_id: id, watched: !isWatched(id) },
+    ({ history }) => setWatchHistory(history), 'Watch history updated.');
 
-    // Sync with Django backend
-    let finalMovie = newMovie;
+  const createPlaylist = async data => (await confirmed('/playlists/', 'POST', data,
+    ({ playlist }) => put(setPlaylists, playlist), 'Playlist created.'))?.playlist;
+  const setPlaylistMovie = (id, movieId, present) => confirmed(`/playlists/${id}/toggle-movie/`, 'POST',
+    { movie_id: movieId, present }, ({ playlist }) => put(setPlaylists, playlist), 'Playlist updated.');
+  const addMovieToPlaylist = (id, movieId) => setPlaylistMovie(id, movieId, true);
+  const removeMovieFromPlaylist = (id, movieId) => setPlaylistMovie(id, movieId, false);
+  const deletePlaylist = id => confirmed(`/playlists/${id}/`, 'DELETE', undefined,
+    () => setPlaylists(rows => rows.filter(p => p.id !== id)), 'Playlist deleted.');
+
+  const addMovie = async data => (await confirmed('/movies/', 'POST', data,
+    ({ movie, genres: categories }) => {
+      put(setMovies, movie);
+      setGenres(rows => [...rows, ...categories.filter(g => !rows.some(row => row.id === g.id))]);
+    }, 'Movie saved.'))?.movie;
+  const deleteMovie = id => confirmed(`/movies/${id}/`, 'DELETE', undefined, () => {
+    setMovies(rows => rows.filter(m => m.id !== id));
+    setReviews(rows => rows.filter(r => r.movie_id !== id));
+    setWatchHistory(rows => rows.filter(w => w.movie_id !== id));
+    setPlaylists(rows => rows.map(p => ({ ...p, movies: p.movies.filter(m => m !== id) })));
+  }, 'Movie deleted.');
+
+  async function fetchTmdbMovie(title, year) {
     try {
-      const res = await api.createMovie(newMovie);
-      if (res?.movie?.id) {
-        finalMovie = { ...newMovie, id: res.movie.id };
-        setMovies(prev => prev.map(m => m.id === newMovie.id ? finalMovie : m));
-      }
-    } catch (err) {
-      console.warn('Backend sync error in addMovie', err);
+      const params = new URLSearchParams({ title, year: year || '' });
+      const movie = await request('/tmdb/search/?' + params);
+      return { ...movie, genres: genres.filter(g => movie.genre_ids.includes(g.tmdb_id)).map(g => g.id) };
+    } catch (error) {
+      showToast(error.message, 'error');
+      return null;
     }
+  }
 
-    return finalMovie;
-  };
+  const createClub = async data => (await confirmed('/clubs/', 'POST', { ...data, avatar: data.banner },
+    ({ club }) => put(setClubs, club), 'Club created.'))?.club;
+  const joinClub = id => confirmed(`/clubs/${id}/join/`, 'POST',
+    { joined: !clubs.find(c => c.id === id)?.is_member }, ({ club }) => put(setClubs, club), 'Membership updated.');
 
-  // Delete Movie (Admin Only)
-  const deleteMovie = async (movieId) => {
-    const mId = Number(movieId);
-    const targetMovie = movies.find(m => m.id === mId);
-    const title = targetMovie ? targetMovie.title : 'Movie';
-
-    if (!isAdmin) {
-      showToast('Permission denied: Only admins can delete movies.', 'error');
-      return false;
-    }
-
-    // Optimistic UI updates
-    setMovies(prev => prev.filter(m => m.id !== mId));
-    setReviews(prev => prev.filter(r => r.movie_id !== mId));
-    setPlaylists(prev => prev.map(p => ({
-      ...p,
-      movies: (p.movies || []).filter(id => id !== mId)
-    })));
-    setWatchHistory(prev => prev.filter(w => w.movie_id !== mId));
-
-    showToast(`"${title}" deleted from database`);
-
+  const postFields = posts => ({ posts, post_count: posts.length });
+  const updatePosts = (id, update) => setClubs(rows => rows.map(c =>
+    c.id === id ? { ...c, ...postFields(update(c.posts || [])) } : c));
+  const loadPosts = useCallback(async (id, active) => {
     try {
-      await api.deleteMovie(mId, currentUser?.id, currentUser?.username);
-    } catch (err) {
-      console.warn('Backend delete error:', err);
+      const posts = await collection(`/clubs/${id}/posts/`, 'posts');
+      if (active()) updatePosts(id, () => posts);
+    } catch (error) {
+      if (active()) setToast({ message: error.message, type: 'error', id: Date.now() });
     }
+  }, []);
+  const addClubPost = (id, data) => confirmed(`/clubs/${id}/posts/`, 'POST', data,
+    ({ post }) => updatePosts(id, rows => [post, ...rows]), 'Post published.');
+  const addClubComment = (id, postId, text) => confirmed(`/clubs/${id}/posts/${postId}/comments/`, 'POST', { text },
+    ({ comment }) => updatePosts(id, rows => rows.map(p => p.id === postId ? { ...p, comments: [...p.comments, comment] } : p)),
+    'Comment added.');
+  const likeClubPost = (id, postId) => confirmed(`/clubs/${id}/posts/${postId}/likes/`, 'POST', {},
+    ({ likes }) => updatePosts(id, rows => rows.map(p => p.id === postId ? { ...p, likes } : p)));
 
-    return true;
-  };
-
-  // TMDb Live Autofill Search API
-  const fetchTmdbMovie = async (title, year) => {
-    if (!title) return null;
-    try {
-      const apiKey = "96c4eaf6c7dcb14b24968856d25cbc69";
-      let url = `https://api.themoviedb.org/3/search/movie?api_key=${apiKey}&query=${encodeURIComponent(title)}`;
-      if (year) {
-        url += `&year=${encodeURIComponent(year)}`;
-      }
-
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('Failed to fetch from TMDb');
-      const data = await res.json();
-      
-      if (data.results && data.results.length > 0) {
-        const top = data.results[0];
-        const detailRes = await fetch(`https://api.themoviedb.org/3/movie/${top.id}?api_key=${apiKey}&append_to_response=videos`);
-        const detailData = detailRes.ok ? await detailRes.json() : top;
-
-        let trailerUrl = '';
-        if (detailData.videos && detailData.videos.results) {
-          const trailer = detailData.videos.results.find(v => v.type === 'Trailer' && v.site === 'YouTube') || detailData.videos.results[0];
-          if (trailer && trailer.key) {
-            trailerUrl = `https://www.youtube.com/watch?v=${trailer.key}`;
-          }
-        }
-
-        const rawLang = detailData.original_language || top.original_language || 'en';
-        const langMap = {
-          hi: 'Hindi',
-          te: 'Telugu',
-          ta: 'Tamil',
-          ml: 'Malayalam',
-          kn: 'Kannada',
-          en: 'English',
-          ko: 'Korean',
-          ja: 'Japanese',
-          es: 'Spanish',
-          fr: 'French'
-        };
-
-        const rawVoteAvg = detailData.vote_average !== undefined && detailData.vote_average !== null
-          ? detailData.vote_average
-          : (top.vote_average !== undefined && top.vote_average !== null ? top.vote_average : 0.0);
-        const rawVoteCount = detailData.vote_count !== undefined && detailData.vote_count !== null
-          ? detailData.vote_count
-          : (top.vote_count || 0);
-        const rawPopularity = detailData.popularity !== undefined && detailData.popularity !== null
-          ? detailData.popularity
-          : (top.popularity || 0.0);
-
-        return {
-          title: detailData.title || top.title,
-          original_title: detailData.original_title || top.original_title || detailData.title,
-          original_language: rawLang,
-          overview: detailData.overview || top.overview,
-          release_year: (detailData.release_date || top.release_date || '').split('-')[0] || year || '',
-          release_date: detailData.release_date || top.release_date || '',
-          language: langMap[rawLang] || rawLang.toUpperCase(),
-          duration_minutes: detailData.runtime || 135,
-          vote_average: Math.round((Number(rawVoteAvg) + Number.EPSILON) * 10) / 10,
-          vote_count: Number(rawVoteCount),
-          popularity: Math.round((Number(rawPopularity) + Number.EPSILON) * 10) / 10,
-          poster: (detailData.poster_path || top.poster_path) ? `https://image.tmdb.org/t/p/w500${detailData.poster_path || top.poster_path}` : '',
-          backdrop: (detailData.backdrop_path || top.backdrop_path) ? `https://image.tmdb.org/t/p/original${detailData.backdrop_path || top.backdrop_path}` : '',
-          genres: detailData.genres ? detailData.genres.map(g => {
-            const match = genres.find(item => item.tmdb_id === g.id || item.name.toLowerCase() === g.name.toLowerCase());
-            return match ? match.id : null;
-          }).filter(Boolean) : [1],
-          tagline: detailData.tagline || '',
-          trailer_url: trailerUrl || 'https://www.youtube.com/watch?v=tQ0mzXRk-oI',
-          streaming_on: ["Prime Video", "Netflix"],
-          tmdb_id: top.id
-        };
-      }
-    } catch (err) {
-      console.warn('TMDb live search error', err);
-    }
-
-    return {
-      title,
-      overview: `${title} is an acclaimed visual movie experience with rich performances and world-building.`,
-      release_year: year || new Date().getFullYear(),
-      language: 'English',
-      duration_minutes: 130,
-      poster: 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=500&q=80',
-      backdrop: 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=1200&q=80',
-      genres: [1, 7],
-      tagline: 'Experience cinema like never before.',
-      trailer_url: 'https://www.youtube.com/watch?v=tQ0mzXRk-oI',
-      streaming_on: ["Prime Video"]
-    };
-  };
-
-  // Clubs
-  const joinClub = (clubId) => {
-    if (!currentUser) {
-      showToast('Please log in to join clubs', 'error');
-      return;
-    }
-    api.toggleJoinClub(clubId, currentUser.id);
-
-    setClubs(prev => prev.map(c => {
-      if (c.id === clubId) {
-        const isMember = c.members ? c.members.includes(currentUser.id) : c.is_member;
-        const newMembers = isMember
-          ? (c.members || []).filter(id => id !== currentUser.id)
-          : [...(c.members || []), currentUser.id];
-        showToast(isMember ? `Left ${c.name}` : `Joined ${c.name}.`);
-        return {
-          ...c,
-          members: newMembers,
-          member_count: isMember ? (c.member_count || 1) - 1 : (c.member_count || 0) + 1,
-          is_member: !isMember
-        };
-      }
-      return c;
-    }));
-  };
-
-  const createClub = async (clubData) => {
-    if (!currentUser) return;
-    const newClub = {
-      id: Date.now(),
-      name: clubData.name.trim(),
-      description: clubData.description?.trim() || '',
-      avatar: clubData.banner?.trim() || 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1200&q=80',
-      category: clubData.category || 'Discussion',
-      created_by: currentUser.id,
-      created_by_name: currentUser.username,
-      member_count: 1,
-      created_at: new Date().toISOString(),
-      members: [currentUser.id],
-      is_member: true,
-      posts: []
-    };
-
-    setClubs(prev => [newClub, ...prev]);
-    showToast(`Club "${newClub.name}" created!`);
-
-    const res = await api.createClub({
-      name: newClub.name,
-      description: newClub.description,
-      avatar: newClub.avatar,
-      category: newClub.category,
-      user_id: currentUser.id
-    });
-
-    if (res?.club?.id) {
-      setClubs(prev => prev.map(c => c.id === newClub.id ? { ...c, id: res.club.id } : c));
-    }
-
-    return newClub;
-  };
-
-  const addClubPost = async (clubId, { content, image }) => {
-    if (!currentUser) {
-      showToast('Please log in to post in clubs', 'error');
-      return;
-    }
-    const newPost = {
-      id: Date.now(),
-      user_id: currentUser.id,
-      username: currentUser.username,
-      avatar: currentUser.avatar,
-      content: content.trim(),
-      image: image || null,
-      likes: 0,
-      timestamp: "Just now",
-      comments: []
-    };
-
-    setClubs(prev => prev.map(c => {
-      if (c.id === clubId) {
-        return {
-          ...c,
-          posts: [newPost, ...(c.posts || [])]
-        };
-      }
-      return c;
-    }));
-    showToast('Post published to club feed!');
-
-    api.createClubPost(clubId, {
-      content: newPost.content,
-      image: newPost.image,
-      user_id: currentUser.id
-    });
-  };
-
-  const addClubComment = (clubId, postId, commentText) => {
-    if (!currentUser) {
-      showToast('Please log in to comment', 'error');
-      return;
-    }
-    const newComment = {
-      id: Date.now(),
-      username: currentUser.username,
-      avatar: currentUser.avatar,
-      text: commentText.trim(),
-      time: "Just now"
-    };
-
-    setClubs(prev => prev.map(c => {
-      if (c.id === clubId) {
-        return {
-          ...c,
-          posts: (c.posts || []).map(p => {
-            if (p.id === postId) {
-              return {
-                ...p,
-                comments: [...(p.comments || []), newComment]
-              };
-            }
-            return p;
-          })
-        };
-      }
-      return c;
-    }));
-    showToast('Comment added!');
-  };
-
-  const likeClubPost = (clubId, postId) => {
-    setClubs(prev => prev.map(c => {
-      if (c.id === clubId) {
-        return {
-          ...c,
-          posts: (c.posts || []).map(p => {
-            if (p.id === postId) {
-              return {
-                ...p,
-                likes: (p.likes || 0) + 1
-              };
-            }
-            return p;
-          })
-        };
-      }
-      return c;
-    }));
-  };
+  if (!catalogReady) return <p role="status">Loading movies…</p>;
+  const needsAccountData = /^\/(clubs|profile)(\/|$)/.test(pathname);
+  const retry = <p role="alert">{loadError} <button onClick={() => { setLoadError(''); setAttempt(a => a + 1); }}>Retry</button></p>;
+  if (needsAccountData && !accountReady) return loadError ? retry : <p role="status">Loading account data…</p>;
 
   return (
     <MovieContext.Provider value={{
@@ -716,10 +228,9 @@ export const MovieProvider = ({ children }) => {
       genres,
       reviews,
       watchHistory,
+      accountReady,
       clubs,
       playlists,
-      searchQuery,
-      setSearchQuery,
       selectedGenre,
       setSelectedGenre,
       sortBy,
@@ -750,13 +261,13 @@ export const MovieProvider = ({ children }) => {
       fetchTmdbMovie,
       joinClub,
       createClub,
+      loadPosts,
       addClubPost,
       addClubComment,
       likeClubPost
     }}>
+      {loadError && retry}
       {children}
     </MovieContext.Provider>
   );
 };
-
-export const useMovies = () => useContext(MovieContext);

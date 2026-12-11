@@ -14,6 +14,7 @@ class UserProfile(models.Model):
     )
 
     # Optional profile data
+    avatar_url = models.URLField(max_length=500, blank=True)
     bio = models.TextField(blank=True)
 
     profile_image = models.ImageField(

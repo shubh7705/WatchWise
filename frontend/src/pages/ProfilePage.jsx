@@ -1,18 +1,7 @@
 import React, { useState } from 'react';
-import {
-  User,
-  Film,
-  Star,
-  Users,
-  BookmarkCheck,
-  Edit3,
-  Calendar,
-  Clock,
-  Sparkles,
-  ArrowRight
-} from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import { useMovies, RATING_LEVELS } from '../context/MovieContext';
+import { Film, Star, Users, BookmarkCheck, Edit3, Sparkles, ArrowRight } from 'lucide-react';
+import { useAuth } from '../context/useAuth';
+import { useMovies, RATING_LEVELS } from '../context/useMovies';
 import { EditProfileModal } from '../components/EditProfileModal';
 import { MovieCard } from '../components/MovieCard';
 
@@ -47,7 +36,7 @@ export const ProfilePage = ({ onSelectMovie, onSelectClub }) => {
     })
     .filter(r => !!r.movie);
 
-  const userClubs = clubs.filter(c => c.members?.includes(currentUser.id));
+  const userClubs = clubs.filter(c => c.is_member);
 
   const avgGivenRating = userReviews.length
     ? (userReviews.reduce((acc, r) => acc + r.rating, 0) / userReviews.length).toFixed(1)
@@ -57,7 +46,7 @@ export const ProfilePage = ({ onSelectMovie, onSelectClub }) => {
     <div className="app-container" style={{ paddingBottom: '80px' }}>
       {/* Profile Header Glass Panel */}
       <div
-        className="glass-panel"
+        className="profile-heading"
         style={{
           padding: '36px',
           margin: '24px 0 32px',
@@ -84,7 +73,6 @@ export const ProfilePage = ({ onSelectMovie, onSelectClub }) => {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <h1 style={{ fontSize: '1.8rem', fontWeight: 900 }}>{currentUser.username}</h1>
-              <span className="badge badge-gold">Cinephile</span>
             </div>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', marginTop: '6px', maxWidth: '550px' }}>
               {currentUser.bio || 'Exploring cinema on WatchWise.'}
@@ -112,7 +100,7 @@ export const ProfilePage = ({ onSelectMovie, onSelectClub }) => {
         }}
       >
         <div className="glass-card" style={{ padding: '20px', display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <div style={{ width: '48px', height: '48px', borderRadius: '8px', background: 'rgba(245, 158, 11, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)' }}>
+          <div style={{ width: '48px', height: '48px', borderRadius: '8px', background: 'rgba(158, 87, 255, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)' }}>
             <BookmarkCheck size={24} />
           </div>
           <div>
@@ -153,7 +141,7 @@ export const ProfilePage = ({ onSelectMovie, onSelectClub }) => {
       </div>
 
       {/* Tabs Navigation */}
-      <div style={{ display: 'flex', gap: '10px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '12px', marginBottom: '28px' }}>
+      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '12px', marginBottom: '28px' }}>
         <button
           onClick={() => setActiveSubTab('history')}
           className={`btn btn-sm ${activeSubTab === 'history' ? 'btn-primary' : 'btn-ghost'}`}
@@ -270,7 +258,7 @@ export const ProfilePage = ({ onSelectMovie, onSelectClub }) => {
       {activeSubTab === 'clubs' && (
         <div>
           {userClubs.length > 0 ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: '20px' }}>
               {userClubs.map(c => (
                 <div
                   key={c.id}
@@ -283,7 +271,7 @@ export const ProfilePage = ({ onSelectMovie, onSelectClub }) => {
                     {c.description}
                   </p>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', color: 'var(--primary)', fontWeight: 600 }}>
-                    <span>{c.posts?.length || 0} Discussions</span>
+                    <span>{c.post_count} Discussions</span>
                     <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>View Club <ArrowRight size={14} /></span>
                   </div>
                 </div>

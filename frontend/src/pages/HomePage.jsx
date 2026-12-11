@@ -1,27 +1,15 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Sparkles,
-  Flame,
-  Star,
-  Film,
-  Compass,
-  BookmarkCheck,
-  History,
-  TrendingUp,
-  ArrowRight,
-  Tv,
-  ListPlus
-} from 'lucide-react';
-import { useMovies } from '../context/MovieContext';
-import { useAuth } from '../context/AuthContext';
-import { HeroSpotlight } from '../components/HeroSpotlight';
+import { Flame, Star, Play, ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useMovies } from '../context/useMovies';
+import { useAuth } from '../context/useAuth';
+
 import { MovieCard } from '../components/MovieCard';
 
 export const HomePage = ({ onSelectMovie }) => {
   const navigate = useNavigate();
-  const { movies, genres, watchHistory, isWatched, getMovieRatingStats } = useMovies();
-  const { currentUser, isAuthenticated } = useAuth();
+  const { movies, genres, watchHistory, openTrailer } = useMovies();
+  const { currentUser } = useAuth();
 
 
   // Get list of watched movie objects for the current user
@@ -100,226 +88,49 @@ export const HomePage = ({ onSelectMovie }) => {
   const topTrending = useMemo(() => {
     return [...movies]
       .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
-      .slice(0, 8);
+      .slice(0, 10);
   }, [movies]);
 
-  return (
-    <div className="app-container" style={{ paddingBottom: '70px' }}>
-      {/* Hero Spotlight Header */}
-      <HeroSpotlight onSelectMovie={onSelectMovie} />
 
-      {/* Discovery Quick Action Banner */}
-      <div
-        className="glass-card"
-        style={{
-          margin: '24px 0 40px',
-          padding: '24px 28px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '20px',
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: 'var(--radius-md)'
-        }}
-      >
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-            <span
-              className="badge"
-              style={{
-                background: 'var(--primary)',
-                color: '#090c15',
-                fontWeight: 800,
-                fontSize: '0.72rem'
-              }}
-            >
-              RECOMMENDATIONS
-            </span>
-            {favoriteGenreNames.length > 0 && (
-              <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                Based on your interest in{' '}
-                <strong style={{ color: 'var(--text-primary)' }}>
-                  {favoriteGenreNames.join(', ')}
-                </strong>
-              </span>
-            )}
-          </div>
-          <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 4px', color: 'var(--text-primary)' }}>
-            Personalized Movie Stream
-          </h2>
-          <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-            {watchedMovies.length > 0
-              ? `Curated based on ${watchedMovies.length} film${watchedMovies.length > 1 ? 's' : ''} in your watch history.`
-              : 'Mark films as watched to see recommendations based on your favorite genres.'}
-          </p>
-        </div>
-
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-          <button
-            onClick={() => navigate('/explore')}
-            className="btn btn-primary"
-          >
-            <Compass size={17} />
-            <span>Explore Full Catalog ({movies.length})</span>
-          </button>
-        </div>
-      </div>
-
-      {/* SECTION 1: PRIMARY PERSONALIZED RECOMMENDATIONS */}
-      <section style={{ marginBottom: '50px' }}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-end',
-            marginBottom: '20px',
-            flexWrap: 'wrap',
-            gap: '12px'
-          }}
-        >
-          <div>
-            <h2 style={{ fontSize: '1.5rem', fontWeight: 800, margin: 0 }}>
-              Recommended Movies
-            </h2>
-          </div>
-
-          <button
-            onClick={() => navigate('/explore')}
-            className="btn btn-ghost btn-sm"
-            style={{ color: 'var(--primary)' }}
-          >
-            <span>View All ({movies.length})</span>
-            <ArrowRight size={15} />
-          </button>
-        </div>
-
-        {recommendedMovies.length > 0 ? (
-          <div className="movie-grid">
-            {recommendedMovies.slice(0, 12).map(movie => (
-              <MovieCard
-                key={movie.id}
-                movie={movie}
-                onSelectMovie={onSelectMovie}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="empty-state">
-            <Film size={44} color="var(--primary)" />
-            <h3>No unwatched recommendations remaining</h3>
-            <p>You have watched all currently available movies in our catalog!</p>
-          </div>
-        )}
-      </section>
-
-      {/* SECTION 2: BECAUSE YOU WATCHED [LAST MOVIE] */}
-      {lastWatchedMovie && becauseYouWatched.length > 0 && (
-        <section style={{ marginBottom: '50px' }}>
-          <div style={{ marginBottom: '20px' }}>
-            <h2 style={{ fontSize: '1.4rem', fontWeight: 800, margin: 0 }}>
-              More like <span style={{ color: 'var(--primary)' }}>"{lastWatchedMovie.title}"</span>
-            </h2>
-          </div>
-
-          <div className="movie-grid">
-            {becauseYouWatched.map(movie => (
-              <MovieCard
-                key={movie.id}
-                movie={movie}
-                onSelectMovie={onSelectMovie}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* SECTION 3: YOUR PREVIOUSLY WATCHED MOVIES */}
-      {watchedMovies.length > 0 && (
-        <section style={{ marginBottom: '50px' }}>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'flex-end',
-              marginBottom: '20px',
-              flexWrap: 'wrap',
-              gap: '12px'
-            }}
-          >
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#10b981', marginBottom: '4px' }}>
-                <History size={18} />
-                <span style={{ fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  Viewing History
-                </span>
-              </div>
-              <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: 0 }}>
-                Movies You Previously Watched ({watchedMovies.length})
-              </h2>
-            </div>
-
-            <button
-              onClick={() => navigate('/profile')}
-              className="btn btn-ghost btn-sm"
-              style={{ color: '#10b981' }}
-            >
-              <span>Manage History</span>
-              <ArrowRight size={15} />
-            </button>
-          </div>
-
-          <div className="movie-grid">
-            {watchedMovies.slice(0, 8).map(movie => (
-              <MovieCard
-                key={movie.id}
-                movie={movie}
-                onSelectMovie={onSelectMovie}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* SECTION 4: TRENDING & POPULAR SPOTLIGHT */}
-      <section>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-end',
-            marginBottom: '20px',
-            flexWrap: 'wrap',
-            gap: '12px'
-          }}
-        >
-          <div>
-            <h2 style={{ fontSize: '1.4rem', fontWeight: 800, margin: 0 }}>
-              Popular in Catalog
-            </h2>
-          </div>
-
-          <button
-            onClick={() => navigate('/explore')}
-            className="btn btn-ghost btn-sm"
-            style={{ color: 'var(--primary)' }}
-          >
-            <span>Explore All</span>
-            <ArrowRight size={15} />
-          </button>
-        </div>
-
-        <div className="movie-grid">
-          {topTrending.map(movie => (
-            <MovieCard
-              key={movie.id}
-              movie={movie}
-              onSelectMovie={onSelectMovie}
-            />
-          ))}
-        </div>
-      </section>
-    </div>
+  const [featureIndex, setFeatureIndex] = useState(0);
+  const features = movies.filter(m => m.backdrop && m.trailer_url);
+  const featured = features[featureIndex % features.length];
+  const ranked = [...movies].filter(m => m.vote_count > 0).sort((a, b) => b.vote_average - a.vote_average).slice(0, 4);
+  const shelf = (title, items) => items.length > 0 && (
+    <section className="catalog-section">
+      <h2>{title}</h2>
+      <div className="poster-grid">{items.map(movie => <MovieCard key={movie.id} movie={movie} onSelectMovie={onSelectMovie} />)}</div>
+    </section>
   );
+
+  return <div className="discovery"><div className="app-container discovery-layout">
+    <div className="discovery-main">
+      <div className="section-heading"><h1><Flame />Trending now</h1>
+        <button className="text-action" onClick={() => navigate('/explore')}>Explore all <ArrowUpRight size={16} /></button>
+      </div>
+      <div className="poster-grid">{topTrending.map(movie => <MovieCard key={movie.id} movie={movie} onSelectMovie={onSelectMovie} />)}</div>
+      {shelf('Recommended for you', recommendedMovies.slice(0, 10))}
+      {favoriteGenreNames.length > 0 && <p className="muted">Based on your interest in {favoriteGenreNames.join(', ')}.</p>}
+      {lastWatchedMovie && shelf('More like ' + lastWatchedMovie.title, becauseYouWatched)}
+      {shelf('Recently watched', watchedMovies.slice(0, 5))}
+    </div>
+    <aside className="discovery-rail">
+      {featured && <section><div className="section-heading"><h2><Play />Trailer spotlight</h2>
+        {features.length > 1 && <div className="rail-controls">
+          <button aria-label="Previous trailer" onClick={() => setFeatureIndex(i => (i + features.length - 1) % features.length)}><ChevronLeft size={17}/></button>
+          <button aria-label="Next trailer" onClick={() => setFeatureIndex(i => (i + 1) % features.length)}><ChevronRight size={17}/></button>
+        </div>}
+      </div>
+      <button className="trailer-tile" onClick={() => openTrailer(featured)}>
+        <img src={featured.backdrop} alt="" /><span className="trailer-play"><Play size={22} fill="currentColor"/></span>
+        <span className="trailer-caption"><small>Watch trailer</small><strong>{featured.title}</strong></span>
+      </button></section>}
+      {ranked.length > 0 && <section><h2><Star />Top rated</h2><div className="rank-list">{ranked.map((m, i) =>
+        <button key={m.id} className="rank-item" onClick={() => onSelectMovie(m.id)}>
+          <span className="rank-number">{String(i + 1).padStart(2, '0')}</span>
+          {m.poster && <img src={m.poster} alt="" />}<span><strong>{m.title}</strong><small>{[m.release_year,m.language].filter(Boolean).join(' · ')}</small></span>
+          <b>{Number(m.vote_average).toFixed(1)}</b>
+        </button>)}</div></section>}
+    </aside>
+  </div></div>;
 };

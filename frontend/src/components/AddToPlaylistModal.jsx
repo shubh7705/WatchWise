@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { X, Plus, ListPlus, Check, Sparkles } from 'lucide-react';
-import { useMovies } from '../context/MovieContext';
-import { useAuth } from '../context/AuthContext';
+import { X, Plus, ListPlus, Check } from 'lucide-react';
+import { useMovies } from '../context/useMovies';
+import { useAuth } from '../context/useAuth';
 
 export const AddToPlaylistModal = () => {
   const {
@@ -22,18 +22,18 @@ export const AddToPlaylistModal = () => {
 
   const userPlaylists = playlists.filter(p => p.created_by === currentUser?.id);
 
-  const handleCreateAndAdd = (e) => {
+  const handleCreateAndAdd = async (e) => {
     e.preventDefault();
     if (!newTitle.trim()) return;
 
-    const created = createPlaylist({
+    const created = await createPlaylist({
       title: newTitle,
       description: newDesc,
-      cover: playlistTargetMovie.poster
+      cover: playlistTargetMovie.poster,
+      movie_id: playlistTargetMovie.id
     });
 
     if (created) {
-      addMovieToPlaylist(created.id, playlistTargetMovie.id);
       setShowCreateInput(false);
       setNewTitle('');
       setNewDesc('');
@@ -41,8 +41,8 @@ export const AddToPlaylistModal = () => {
     }
   };
 
-  const handleToggle = (playlistId) => {
-    addMovieToPlaylist(playlistId, playlistTargetMovie.id);
+  const handleToggle = async (playlistId) => {
+    if (!await addMovieToPlaylist(playlistId, playlistTargetMovie.id)) return;
     setIsPlaylistModalOpen(false);
   };
 
@@ -75,12 +75,13 @@ export const AddToPlaylistModal = () => {
 
         {/* Existing Playlists list */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '20px', maxHeight: '220px', overflowY: 'auto' }}>
-          {playlists.map(pl => {
+          {userPlaylists.map(pl => {
             const alreadyIn = pl.movies?.includes(playlistTargetMovie.id);
             return (
               <button
                 key={pl.id}
                 type="button"
+                disabled={alreadyIn}
                 onClick={() => handleToggle(pl.id)}
                 style={{
                   display: 'flex',

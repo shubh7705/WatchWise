@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { X, Users, Sparkles } from 'lucide-react';
-import { useMovies } from '../context/MovieContext';
+import React, { useState, useEffect, useRef } from 'react';
+import { X, Users } from 'lucide-react';
+import { useMovies } from '../context/useMovies';
 
 export const CreateClubModal = ({ isOpen, onClose, onClubCreated }) => {
   const { createClub } = useMovies();
@@ -8,13 +8,26 @@ export const CreateClubModal = ({ isOpen, onClose, onClubCreated }) => {
   const [description, setDescription] = useState('');
   const [banner, setBanner] = useState('');
 
+  const dialogRef = useRef(null);
+  useEffect(() => {
+    if (!isOpen) return;
+    const opener = document.activeElement;
+    const dialog = dialogRef.current;
+    dialog.showModal();
+    dialog.querySelector('#club-name').focus();
+    return () => {
+      dialog.close();
+      if (opener?.isConnected) opener.focus();
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!name.trim()) return;
 
-    const club = createClub({
+    const club = await createClub({
       name,
       description,
       banner
@@ -23,11 +36,13 @@ export const CreateClubModal = ({ isOpen, onClose, onClubCreated }) => {
     if (onClubCreated && club) {
       onClubCreated(club.id);
     }
-    onClose();
+    if (club) onClose();
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <dialog ref={dialogRef} className="club-dialog" aria-labelledby="club-dialog-title"
+      onCancel={event => { event.preventDefault(); onClose(); }}
+      onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
       <div
         className="modal-content"
         onClick={(e) => e.stopPropagation()}
@@ -35,7 +50,7 @@ export const CreateClubModal = ({ isOpen, onClose, onClubCreated }) => {
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
           <div>
-            <h2 style={{ fontSize: '1.35rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h2 id="club-dialog-title" style={{ fontSize: '1.35rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Users size={22} color="var(--primary)" /> Start a Movie Club
             </h2>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
@@ -43,6 +58,7 @@ export const CreateClubModal = ({ isOpen, onClose, onClubCreated }) => {
             </p>
           </div>
           <button
+            aria-label="Close dialog"
             onClick={onClose}
             className="btn btn-secondary"
             style={{ width: '36px', height: '36px', padding: 0, borderRadius: 'var(--radius-sm)' }}
@@ -53,10 +69,11 @@ export const CreateClubModal = ({ isOpen, onClose, onClubCreated }) => {
 
         <form onSubmit={handleSubmit}>
           <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '6px' }}>
+            <label htmlFor="club-name" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '6px' }}>
               Club Name
             </label>
             <input
+              id="club-name"
               type="text"
               placeholder="e.g. Nolan Mindbenders, Anime Haven, Horror Society"
               value={name}
@@ -67,10 +84,11 @@ export const CreateClubModal = ({ isOpen, onClose, onClubCreated }) => {
           </div>
 
           <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '6px' }}>
+            <label htmlFor="club-description" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '6px' }}>
               Club Description
             </label>
             <textarea
+              id="club-description"
               className="input-modern"
               rows={3}
               placeholder="What is this club about? What kinds of movies or directors do you discuss?"
@@ -80,10 +98,11 @@ export const CreateClubModal = ({ isOpen, onClose, onClubCreated }) => {
           </div>
 
           <div style={{ marginBottom: '24px' }}>
-            <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '6px' }}>
+            <label htmlFor="club-banner" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '6px' }}>
               Banner Image URL (Optional)
             </label>
             <input
+              id="club-banner"
               type="url"
               placeholder="https://images.unsplash.com/..."
               value={banner}
@@ -102,6 +121,6 @@ export const CreateClubModal = ({ isOpen, onClose, onClubCreated }) => {
           </div>
         </form>
       </div>
-    </div>
+    </dialog>
   );
 };

@@ -1,11 +1,21 @@
 import json
-from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_exempt
+from functools import wraps
+
+from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
-from django.contrib.auth import authenticate, login
-from .models import Movie, Genre, Playlist, WatchHistory
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
+from django.core.validators import URLValidator, validate_email
+from django.db import connection, IntegrityError, transaction
+from django.db.models import Count, Exists, OuterRef, Prefetch, Q
+from django.http import JsonResponse
+from django.middleware.csrf import get_token
+from django.utils import timezone
+
+from accounts.models import UserProfile
+from groups.models import Group, GroupComment, GroupPost
 from reviews.models import Review
-from groups.models import Group, GroupPost, GroupComment
+from .models import Genre, Movie, Playlist, WatchHistory
 
 
 def serialize_movie(movie):
@@ -13,7 +23,7 @@ def serialize_movie(movie):
         "id": movie.id,
         "title": movie.title,
         "original_title": movie.original_title or movie.title,
-        "original_language": movie.original_language or "en",
+        "original_language": movie.original_language,
         "overview": movie.overview,
         "tagline": movie.tagline,
         "release_year": movie.release_year,
@@ -22,7 +32,7 @@ def serialize_movie(movie):
         "vote_average": movie.vote_average,
         "vote_count": movie.vote_count,
         "popularity": movie.popularity,
-        "genres": list(movie.genres.values_list("id", flat=True)),
+        "genres": [genre.pk for genre in movie.genres.all()],
         "poster": movie.poster,
         "backdrop": movie.backdrop,
         "duration_minutes": movie.duration_minutes,
@@ -31,7 +41,7 @@ def serialize_movie(movie):
         "mood_tags": movie.mood_tags or [],
         "featured": movie.featured,
         "tmdb_id": movie.tmdb_id,
-        "created_by": movie.created_by.id if movie.created_by else None,
+        "created_by": movie.created_by_id,
     }
 
 
@@ -57,507 +67,387 @@ def serialize_playlist(playlist):
         "cover": playlist.cover,
         "created_by": playlist.created_by_id,
         "created_by_name": playlist.created_by.username if playlist.created_by else "Anonymous",
-        "movies": list(playlist.movies.values_list("id", flat=True)),
+        "movies": [movie.pk for movie in playlist.movies.all()],
         "created_at": playlist.created_at.isoformat() if playlist.created_at else None,
     }
 
 
-def serialize_club(group, current_user=None):
-    posts_data = []
-    for post in group.posts.select_related("user").order_by("-created_at")[:20]:
-        posts_data.append({
-            "id": post.id,
-            "user_id": post.user_id,
-            "username": post.user.username,
-            "avatar": f"https://api.dicebear.com/7.x/bottts/svg?seed={post.user.username}",
-            "content": post.content,
-            "image": post.image,
-            "likes": post.likes_count,
-            "timestamp": post.created_at.strftime("%b %d, %Y"),
-            "comments": [
-                {
-                    "id": c.id,
-                    "user": c.user.username,
-                    "avatar": f"https://api.dicebear.com/7.x/bottts/svg?seed={c.user.username}",
-                    "text": c.content,
-                    "time": c.created_at.strftime("%b %d")
-                }
-                for c in post.comments.select_related("user").order_by("created_at")
-            ]
-        })
-
-    member_ids = list(group.members.values_list("id", flat=True))
-    return {
-        "id": group.id,
-        "name": group.name,
-        "description": group.description,
-        "avatar": group.avatar or f"https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=300&q=80",
-        "category": group.category or "Discussion",
-        "created_by": group.created_by_id,
-        "created_by_name": group.created_by.username if group.created_by else "Admin",
-        "member_count": group.members.count(),
-        "is_member": (current_user.id in member_ids) if (current_user and current_user.is_authenticated) else False,
-        "posts": posts_data,
-    }
+def endpoint(*methods, public_read=False, anonymous=False, staff_write=False):
+    def decorate(view):
+        @wraps(view)
+        def wrapped(request, **kwargs):
+            if request.method not in methods:
+                return JsonResponse({"error": "Method not allowed"}, status=405)
+            writing = request.method != "GET"
+            if not (anonymous or (public_read and not writing)) and not request.user.is_authenticated:
+                return JsonResponse({"error": "Please sign in."}, status=401)
+            if writing and staff_write and not (request.user.is_staff or request.user.is_superuser):
+                return JsonResponse({"error": "Staff access required."}, status=403)
+            try:
+                if writing:
+                    if request.content_type not in ("", None, "application/json", "application/octet-stream"):
+                        return JsonResponse({"error": "Use application/json."}, status=415)
+                    data = json.loads(request.body or b"{}")
+                    if not isinstance(data, dict):
+                        raise ValueError("Expected a JSON object.")
+                    with transaction.atomic():
+                        return view(request, data, **kwargs)
+                return view(request, {}, **kwargs)
+            except ObjectDoesNotExist:
+                return JsonResponse({"error": "Record not found."}, status=404)
+            except PermissionError:
+                return JsonResponse({"error": "Permission denied."}, status=403)
+            except ValidationError as exc:
+                return JsonResponse({"error": " ".join(exc.messages)}, status=400)
+            except (TypeError, ValueError, KeyError):
+                return JsonResponse({"error": "Invalid request data."}, status=400)
+            except IntegrityError:
+                return JsonResponse({"error": "Conflicting or invalid record."}, status=409)
+        return wrapped
+    return decorate
 
 
-def get_req_user(request):
-    """
-    Safely retrieve user from request without throwing AttributeError.
-    """
-    user = getattr(request, "user", None)
-    if user and getattr(user, "is_authenticated", False):
-        return user
-    return None
+def required_text(data, field):
+    value = data.get(field)
+    if not isinstance(value, str) or not value.strip():
+        raise ValidationError(f"{field} is required.")
+    return value.strip()
 
 
-def is_admin_user(user_or_id=None, username=None):
-    """
-    Check if the requester has admin / staff privileges.
-    Supports User instance, user ID, username string, or staff/superuser flags.
-    """
-    if username and str(username).strip().lower() in ["shubh", "shubham", "admin"]:
-        return True
-
-    if isinstance(user_or_id, User):
-        return (
-            user_or_id.is_staff
-            or user_or_id.is_superuser
-            or user_or_id.username.lower() in ["shubh", "shubham", "admin"]
-        )
-
-    if isinstance(user_or_id, str):
-        if user_or_id.isdigit():
-            user_or_id = int(user_or_id)
-        elif user_or_id.strip().lower() in ["shubh", "shubham", "admin"]:
-            return True
-
-    if isinstance(user_or_id, int):
-        user = User.objects.filter(id=user_or_id).first()
-        if user:
-            return (
-                user.is_staff
-                or user.is_superuser
-                or user.username.lower() in ["shubh", "shubham", "admin"]
-            )
-
-    if username:
-        user = User.objects.filter(username__iexact=str(username).strip()).first()
-        if user:
-            return (
-                user.is_staff
-                or user.is_superuser
-                or user.username.lower() in ["shubh", "shubham", "admin"]
-            )
-
-    return False
+def page(request, queryset, key, serialize):
+    offset = max(0, int(request.GET.get("offset", 0)))
+    rows = list(queryset[offset:offset + 101])
+    return JsonResponse({key: [serialize(row) for row in rows[:100]],
+                         "next_offset": offset + 100 if len(rows) > 100 else None})
 
 
-# ==========================================
-# MOVIES API
-# ==========================================
+def account(user, profile=None):
+    if not user.is_authenticated:
+        return None
+    if profile is None:
+        profile, _ = UserProfile.objects.get_or_create(user=user)
+    staff = user.is_staff or user.is_superuser
+    avatar = profile.avatar_url or (profile.profile_image.url if profile.profile_image else "")
+    return {"id": user.pk, "username": user.username, "email": user.email,
+            "role": "admin" if staff else "user", "is_staff": staff, "bio": profile.bio,
+            "avatar": avatar or f"https://api.dicebear.com/7.x/bottts/svg?seed={user.username}"}
 
-@csrf_exempt
-def api_movies_list_create(request):
+
+@endpoint("GET", anonymous=True)
+def session(request, data):
+    return JsonResponse({"user": account(request.user), "csrf": get_token(request)})
+
+
+@endpoint("POST", anonymous=True)
+def sign_in(request, data):
+    identifier = required_text(data, "username")
+    match = User.objects.filter(username__iexact=identifier).first()
+    if not match:
+        matches = list(User.objects.filter(email__iexact=identifier)[:2])
+        match = matches[0] if len(matches) == 1 else None
+    user = authenticate(request, username=match.username if match else identifier, password=data.get("password"))
+    if user is None:
+        return JsonResponse({"error": "Invalid username or password."}, status=401)
+    login(request, user)
+    return JsonResponse({"user": account(user), "csrf": get_token(request)})
+
+
+@endpoint("POST", anonymous=True)
+def sign_up(request, data):
+    username = User.normalize_username(required_text(data, "username"))
+    email = data.get("email", "").strip()
+    if email:
+        validate_email(email)
+    duplicates = Q(username__iexact=username)
+    if email:
+        duplicates |= Q(email__iexact=email)
+    if User.objects.filter(duplicates).exists():
+        raise ValidationError("Username or email already registered.")
+    user = User(username=username, email=email)
+    required_text(data, "password")
+    validate_password(data["password"], user)
+    user.set_password(data["password"])
+    user.full_clean(validate_unique=False)
+    user.save()
+    profile = user.profile
+    if data.get("bio"):
+        profile.bio = data["bio"]
+        profile.save(update_fields=["bio"])
+    login(request, user)
+    return JsonResponse({"user": account(user, profile), "csrf": get_token(request)}, status=201)
+
+
+@endpoint("POST")
+def sign_out(request, data):
+    logout(request)
+    return JsonResponse({"user": None, "csrf": get_token(request)})
+
+
+@endpoint("POST")
+def edit_profile(request, data):
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    profile.avatar_url = data.get("avatar", profile.avatar_url)
+    profile.bio = data.get("bio", profile.bio)
+    profile.full_clean()
+    profile.save()
+    return JsonResponse({"user": account(request.user)})
+
+
+@endpoint("GET", public_read=True)
+def api_users_list(request, data):
+    return page(request, User.objects.order_by("pk"), "users", lambda u: {"id": u.pk, "username": u.username})
+
+
+@transaction.atomic
+def save_movie(data, creator):
+    fields = ("original_title", "original_language", "overview", "tagline", "release_year",
+              "release_date", "language", "vote_average", "vote_count", "popularity", "poster",
+              "backdrop", "trailer_url", "duration_minutes", "streaming_on", "mood_tags", "featured", "tmdb_id")
+    movie = Movie(title=required_text(data, "title"), created_by=creator,
+                  **{key: data[key] for key in fields if key in data and data[key] is not None})
+    movie.full_clean(exclude=["streaming_on", "mood_tags"])
+    for field in ("streaming_on", "mood_tags"):
+        if not isinstance(getattr(movie, field), list):
+            raise ValidationError(f"{field} must be a list.")
+    movie.save()
+    ids = set(data.get("genres", []))
+    genres = list(Genre.objects.filter(pk__in=ids))
+    if len(ids) != len(genres):
+        raise ValidationError("Unknown genre.")
+    for item in data.get("tmdb_genres", []):
+        genre, _ = Genre.objects.get_or_create(tmdb_id=item["id"], defaults={"name": required_text(item, "name")})
+        genres.append(genre)
+    movie.genres.set(genres)
+    return movie
+
+
+@endpoint("GET", "POST", public_read=True, staff_write=True)
+def api_movies_list_create(request, data):
     if request.method == "GET":
-        movies = Movie.objects.prefetch_related("genres").all()
-        data = [serialize_movie(m) for m in movies]
-        return JsonResponse({"movies": data}, safe=False)
-
-    elif request.method == "POST":
-        try:
-            payload = json.loads(request.body.decode("utf-8"))
-            req_user = get_req_user(request)
-            user_id = payload.get("user_id") or payload.get("created_by") or (req_user.id if req_user else None)
-            username = payload.get("username") or (req_user.username if req_user else None)
-
-            # Role-Based Control: Only admins can add movies
-            if not is_admin_user(user_or_id=user_id or req_user, username=username):
-                return JsonResponse({"error": "Permission denied. Only admins can add movies."}, status=403)
-
-            # Determine creator User ID
-            creator_id = None
-            if isinstance(user_id, int) and User.objects.filter(id=user_id).exists():
-                creator_id = user_id
-            elif username:
-                found_user = User.objects.filter(username__iexact=username).first()
-                if found_user:
-                    creator_id = found_user.id
-
-            movie = Movie.objects.create(
-                title=payload.get("title", "Untitled"),
-                original_title=payload.get("original_title", ""),
-                original_language=payload.get("original_language", "en"),
-                overview=payload.get("overview", ""),
-                tagline=payload.get("tagline", ""),
-                release_year=payload.get("release_year"),
-                release_date=payload.get("release_date", ""),
-                language=payload.get("language", "English"),
-                vote_average=float(payload.get("vote_average", 0.0) or 0.0),
-                vote_count=int(payload.get("vote_count", 0) or 0),
-                popularity=float(payload.get("popularity", 0.0) or 0.0),
-                poster=payload.get("poster"),
-                backdrop=payload.get("backdrop"),
-                trailer_url=payload.get("trailer_url"),
-                duration_minutes=payload.get("duration_minutes"),
-                streaming_on=payload.get("streaming_on", []),
-                mood_tags=payload.get("mood_tags", []),
-                featured=payload.get("featured", False),
-                tmdb_id=payload.get("tmdb_id"),
-                created_by_id=creator_id
-            )
-
-            genre_ids = payload.get("genres", [])
-            if genre_ids:
-                from django.db.models import Q
-                genres = Genre.objects.filter(Q(id__in=genre_ids) | Q(tmdb_id__in=genre_ids))
-                movie.genres.set(genres)
-
-            return JsonResponse({"success": True, "movie": serialize_movie(movie)}, status=201)
-        except Exception as e:
-            return JsonResponse({"error": str(e)}, status=400)
-
-    return JsonResponse({"error": "Method not allowed"}, status=405)
+        return page(request, Movie.objects.prefetch_related("genres").order_by("-created_at", "-pk"), "movies", serialize_movie)
+    movie = save_movie(data, request.user)
+    return JsonResponse({"movie": serialize_movie(movie), "genres": list(movie.genres.values("id", "name", "tmdb_id"))}, status=201)
 
 
-@csrf_exempt
-def api_movie_delete(request, movie_id):
-    """
-    Delete a movie by ID. Only accessible by admins.
-    """
-    if request.method in ["DELETE", "POST"]:
-        try:
-            req_user = get_req_user(request)
-            user_id = None
-            username = None
-            if request.body:
-                try:
-                    payload = json.loads(request.body.decode("utf-8"))
-                    user_id = payload.get("user_id")
-                    username = payload.get("username")
-                except Exception:
-                    pass
-
-            # Role-Based Control: Only admins can delete movies
-            if not is_admin_user(user_or_id=user_id or req_user, username=username):
-                return JsonResponse({"error": "Permission denied. Only admins can delete movies."}, status=403)
-
-            movie = Movie.objects.filter(id=movie_id).first()
-            if not movie:
-                return JsonResponse({"error": "Movie not found"}, status=404)
-
-            movie_title = movie.title
-            movie.delete()
-            return JsonResponse({"success": True, "message": f'Movie "{movie_title}" deleted successfully'})
-        except Exception as e:
-            return JsonResponse({"error": str(e)}, status=400)
-
-    return JsonResponse({"error": "Method not allowed"}, status=405)
-
-    return JsonResponse({"error": "Method not allowed"}, status=405)
+@endpoint("POST", "DELETE", staff_write=True)
+def api_movie_delete(request, data, movie_id):
+    Movie.objects.get(pk=movie_id).delete()
+    return JsonResponse({"success": True})
 
 
-def api_genres_list(request):
-    genres = Genre.objects.all()
-    data = [{"id": g.id, "name": g.name, "tmdb_id": g.tmdb_id} for g in genres]
-    return JsonResponse({"genres": data}, safe=False)
+@endpoint("GET", public_read=True)
+def api_genres_list(request, data):
+    return JsonResponse({"genres": list(Genre.objects.order_by("name").values("id", "name", "tmdb_id"))})
 
 
-# ==========================================
-# REVIEWS API
-# ==========================================
-
-@csrf_exempt
-def api_reviews_list_create(request):
+@endpoint("GET", "POST", public_read=True)
+def api_reviews_list_create(request, data):
     if request.method == "GET":
-        movie_id = request.GET.get("movie_id")
-        qs = Review.objects.select_related("user", "movie").all()
-        if movie_id:
-            qs = qs.filter(movie_id=movie_id)
-        data = [serialize_review(r) for r in qs]
-        return JsonResponse({"reviews": data}, safe=False)
-
-    elif request.method == "POST":
-        try:
-            payload = json.loads(request.body.decode("utf-8"))
-            user_id = payload.get("user_id") or (request.user.id if request.user.is_authenticated else None)
-            if not user_id:
-                user = User.objects.first()
-                user_id = user.id if user else 1
-
-            movie_id = payload.get("movie_id")
-            rating = int(payload.get("rating", 4))
-            review_text = payload.get("review_text", "")
-            contains_spoiler = bool(payload.get("contains_spoiler", False))
-
-            review, created = Review.objects.update_or_create(
-                user_id=user_id,
-                movie_id=movie_id,
-                defaults={
-                    "rating": rating,
-                    "review_text": review_text,
-                    "contains_spoiler": contains_spoiler,
-                }
-            )
-
-            return JsonResponse({"success": True, "review": serialize_review(review)}, status=200 if not created else 201)
-        except Exception as e:
-            return JsonResponse({"error": str(e)}, status=400)
-
-    return JsonResponse({"error": "Method not allowed"}, status=405)
+        qs = Review.objects.select_related("user").order_by("-created_at", "-pk")
+        if request.GET.get("movie_id"):
+            qs = qs.filter(movie_id=request.GET["movie_id"])
+        return page(request, qs, "reviews", serialize_review)
+    rating = data.get("rating")
+    if type(rating) is not int or not 1 <= rating <= 5:
+        raise ValidationError("Choose a rating between 1 and 5.")
+    fields = {"rating": rating, "review_text": data.get("review_text", ""),
+              "contains_spoiler": data.get("contains_spoiler", False)}
+    if connection.vendor == "postgresql":
+        review, created = save_postgres_review(request.user, data["movie_id"], fields)
+    else:
+        review, created = Review.objects.update_or_create(movie=Movie.objects.get(pk=data["movie_id"]),
+                                                         user=request.user, defaults=fields)
+        review.user = request.user
+    return JsonResponse({"review": serialize_review(review)}, status=201 if created else 200)
 
 
-@csrf_exempt
-def api_review_delete(request, review_id):
-    if request.method in ["DELETE", "POST"]:
-        try:
-            Review.objects.filter(id=review_id).delete()
-            return JsonResponse({"success": True})
-        except Exception as e:
-            return JsonResponse({"error": str(e)}, status=400)
-    return JsonResponse({"error": "Method not allowed"}, status=405)
+def save_postgres_review(user, movie_id, fields):
+    review = Review(user=user, movie_id=int(movie_id), **fields)
+    review.contains_spoiler = Review._meta.get_field("contains_spoiler").get_prep_value(review.contains_spoiler)
+    now = timezone.now()
+    with connection.cursor() as cursor:
+        cursor.execute("""
+            INSERT INTO reviews_review
+                (user_id, movie_id, rating, review_text, contains_spoiler, created_at, updated_at)
+            SELECT %s, id, %s, %s, %s, %s, %s FROM movies_movie WHERE id = %s
+            ON CONFLICT (user_id, movie_id) DO NOTHING
+            RETURNING id, created_at
+        """, [user.pk, review.rating, review.review_text, review.contains_spoiler, now, now, review.movie_id])
+        row = cursor.fetchone()
+        created = row is not None
+        if not created:
+            cursor.execute("""
+                UPDATE reviews_review SET rating = %s, review_text = %s, contains_spoiler = %s, updated_at = %s
+                WHERE user_id = %s AND movie_id = %s RETURNING id, created_at
+            """, [review.rating, review.review_text, review.contains_spoiler, now, user.pk, review.movie_id])
+            row = cursor.fetchone()
+            if row is None:
+                raise ObjectDoesNotExist
+    review.pk, review.created_at = row
+    return review, created
 
 
-# ==========================================
-# PLAYLISTS API
-# ==========================================
+@endpoint("DELETE", "POST")
+def api_review_delete(request, data, review_id):
+    review = Review.objects.get(pk=review_id)
+    if review.user_id != request.user.pk and not (request.user.is_staff or request.user.is_superuser):
+        raise PermissionError
+    review.delete()
+    return JsonResponse({"success": True})
 
-@csrf_exempt
-def api_playlists_list_create(request):
+
+@endpoint("GET", "POST", public_read=True)
+def api_playlists_list_create(request, data):
     if request.method == "GET":
-        playlists = Playlist.objects.select_related("created_by").prefetch_related("movies").all()
-        data = [serialize_playlist(p) for p in playlists]
-        return JsonResponse({"playlists": data}, safe=False)
-
-    elif request.method == "POST":
-        try:
-            payload = json.loads(request.body.decode("utf-8"))
-            user_id = payload.get("user_id") or (request.user.id if request.user.is_authenticated else None)
-            if not user_id:
-                user = User.objects.first()
-                user_id = user.id if user else 1
-
-            playlist = Playlist.objects.create(
-                title=payload.get("title", "My Playlist"),
-                description=payload.get("description", ""),
-                cover=payload.get("cover"),
-                created_by_id=user_id
-            )
-            return JsonResponse({"success": True, "playlist": serialize_playlist(playlist)}, status=201)
-        except Exception as e:
-            return JsonResponse({"error": str(e)}, status=400)
-
-    return JsonResponse({"error": "Method not allowed"}, status=405)
+        qs = Playlist.objects.select_related("created_by").prefetch_related("movies").order_by("-created_at", "-pk")
+        return page(request, qs, "playlists", serialize_playlist)
+    playlist = Playlist(created_by=request.user, title=required_text(data, "title"),
+                        description=data.get("description", ""), cover=data.get("cover"))
+    playlist.full_clean()
+    playlist.save()
+    if data.get("movie_id") is not None:
+        playlist.movies.add(Movie.objects.get(pk=data["movie_id"]))
+    return JsonResponse({"playlist": serialize_playlist(playlist)}, status=201)
 
 
-@csrf_exempt
-def api_playlist_toggle_movie(request, playlist_id):
+def owned_playlist(request, playlist_id):
+    playlist = Playlist.objects.select_for_update().get(pk=playlist_id)
+    if playlist.created_by_id != request.user.pk:
+        raise PermissionError
+    return playlist
+
+
+@endpoint("POST")
+def api_playlist_toggle_movie(request, data, playlist_id):
+    playlist = owned_playlist(request, playlist_id)
+    movie = Movie.objects.get(pk=data["movie_id"])
+    present = data.get("present")
+    if present is None:
+        present = not playlist.movies.filter(pk=movie.pk).exists()
+    if present:
+        playlist.movies.add(movie)
+        if not playlist.cover:
+            playlist.cover = movie.poster
+            playlist.save(update_fields=["cover"])
+    else:
+        playlist.movies.remove(movie)
+    return JsonResponse({"playlist": serialize_playlist(playlist)})
+
+
+@endpoint("POST", "DELETE")
+def api_playlist_delete(request, data, playlist_id):
+    owned_playlist(request, playlist_id).delete()
+    return JsonResponse({"success": True})
+
+
+@endpoint("GET", "POST")
+def api_watchlist(request, data):
     if request.method == "POST":
-        try:
-            payload = json.loads(request.body.decode("utf-8"))
-            movie_id = payload.get("movie_id")
-            playlist = Playlist.objects.get(id=playlist_id)
-            movie = Movie.objects.get(id=movie_id)
-
-            if playlist.movies.filter(id=movie_id).exists():
-                playlist.movies.remove(movie)
-                action = "removed"
-            else:
-                playlist.movies.add(movie)
-                if not playlist.cover:
-                    playlist.cover = movie.poster
-                    playlist.save()
-                action = "added"
-
-            return JsonResponse({"success": True, "action": action, "playlist": serialize_playlist(playlist)})
-        except Exception as e:
-            return JsonResponse({"error": str(e)}, status=400)
-
-    return JsonResponse({"error": "Method not allowed"}, status=405)
+        movie = Movie.objects.get(pk=data["movie_id"])
+        entry, created = WatchHistory.objects.select_for_update().get_or_create(user=request.user, movie=movie)
+        watched = data.get("watched", created or not entry.watched)
+        if watched and not entry.watched:
+            entry.watched_at = timezone.now()
+        entry.watched = watched
+        entry.save()
+    entries = list(WatchHistory.objects.filter(user=request.user, watched=True).order_by("-watched_at", "-pk")
+                   .values("user_id", "movie_id", "watched_at"))
+    return JsonResponse({"history": entries, "watched": [item["movie_id"] for item in entries]})
 
 
-@csrf_exempt
-def api_playlist_delete(request, playlist_id):
-    if request.method in ["DELETE", "POST"]:
-        try:
-            Playlist.objects.filter(id=playlist_id).delete()
-            return JsonResponse({"success": True})
-        except Exception as e:
-            return JsonResponse({"error": str(e)}, status=400)
-    return JsonResponse({"error": "Method not allowed"}, status=405)
+def club_query(user):
+    membership = Group.members.through.objects.filter(group_id=OuterRef("pk"), user_id=user.pk)
+    return Group.objects.select_related("created_by").annotate(member_count=Count("members", distinct=True), post_count=Count("posts", distinct=True), joined=Exists(membership))
 
 
-# ==========================================
-# WATCHLIST API
-# ==========================================
+def club_summary(club):
+    return {"id": club.pk, "name": club.name, "description": club.description, "category": club.category,
+            "avatar": club.avatar, "post_count": club.post_count, "created_by": club.created_by_id, "created_by_name": club.created_by.username,
+            "member_count": club.member_count, "is_member": club.joined}
 
-@csrf_exempt
-def api_watchlist(request):
-    user_id = request.GET.get("user_id") or (request.user.id if request.user.is_authenticated else None)
-    if not user_id:
-        user = User.objects.first()
-        user_id = user.id if user else 1
 
+@endpoint("GET", "POST", public_read=True)
+def api_clubs_list_create(request, data):
     if request.method == "GET":
-        watched_movie_ids = list(WatchHistory.objects.filter(user_id=user_id, watched=True).values_list("movie_id", flat=True))
-        return JsonResponse({"watched": watched_movie_ids})
-
-    elif request.method == "POST":
-        try:
-            payload = json.loads(request.body.decode("utf-8"))
-            movie_id = payload.get("movie_id")
-            user_id = payload.get("user_id", user_id)
-
-            obj, created = WatchHistory.objects.get_or_create(user_id=user_id, movie_id=movie_id)
-            if not created:
-                obj.watched = not obj.watched
-                obj.save()
-            else:
-                obj.watched = True
-                obj.save()
-
-            return JsonResponse({"success": True, "watched": obj.watched})
-        except Exception as e:
-            return JsonResponse({"error": str(e)}, status=400)
-
-    return JsonResponse({"error": "Method not allowed"}, status=405)
+        return page(request, club_query(request.user).order_by("pk"), "clubs", club_summary)
+    club = Group(name=required_text(data, "name"), created_by=request.user, description=data.get("description", ""),
+                 avatar=data.get("avatar"), category=data.get("category") or "Discussion")
+    club.full_clean()
+    club.save()
+    club.members.add(request.user)
+    return JsonResponse({"club": club_summary(club_query(request.user).get(pk=club.pk))}, status=201)
 
 
-# ==========================================
-# CLUBS API
-# ==========================================
+@endpoint("POST")
+def api_club_join_toggle(request, data, club_id):
+    club = Group.objects.select_for_update().get(pk=club_id)
+    joined = data.get("joined")
+    if joined is None:
+        joined = not club.members.filter(pk=request.user.pk).exists()
+    if joined:
+        club.members.add(request.user)
+    else:
+        club.members.remove(request.user)
+    return JsonResponse({"club": club_summary(club_query(request.user).get(pk=club.pk))})
 
-@csrf_exempt
-def api_clubs_list_create(request):
+
+def serialize_comment(comment):
+    return {"id": comment.pk, "username": comment.user.username, "text": comment.content,
+            "avatar": f"https://api.dicebear.com/7.x/bottts/svg?seed={comment.user.username}", "time": comment.created_at.strftime("%b %d")}
+
+
+def serialize_post(post):
+    return {"id": post.pk, "user_id": post.user_id, "username": post.user.username, "content": post.content,
+            "avatar": f"https://api.dicebear.com/7.x/bottts/svg?seed={post.user.username}", "image": post.image,
+            "created_at": post.created_at, "likes": post.likes_count, "timestamp": post.created_at.strftime("%b %d, %Y"),
+            "comments": [serialize_comment(c) for c in post.comments.all()]}
+
+
+def check_member(request, club_id):
+    if not Group.objects.filter(pk=club_id, members=request.user).exists():
+        raise PermissionError
+
+
+@endpoint("GET", "POST", public_read=True)
+def api_club_post_create(request, data, club_id):
     if request.method == "GET":
-        clubs = Group.objects.select_related("created_by").prefetch_related("members", "posts__user", "posts__comments__user").all()
-        data = [serialize_club(c, request.user) for c in clubs]
-        return JsonResponse({"clubs": data}, safe=False)
-
-    elif request.method == "POST":
-        try:
-            payload = json.loads(request.body.decode("utf-8"))
-            user_id = payload.get("user_id") or (request.user.id if request.user.is_authenticated else None)
-            if not user_id:
-                user = User.objects.first()
-                user_id = user.id if user else 1
-
-            club = Group.objects.create(
-                name=payload.get("name"),
-                description=payload.get("description", ""),
-                avatar=payload.get("avatar"),
-                category=payload.get("category", "Discussion"),
-                created_by_id=user_id
-            )
-            club.members.add(user_id)
-            return JsonResponse({"success": True, "club": serialize_club(club, request.user)}, status=201)
-        except Exception as e:
-            return JsonResponse({"error": str(e)}, status=400)
-
-    return JsonResponse({"error": "Method not allowed"}, status=405)
+        qs = GroupPost.objects.filter(group_id=club_id).select_related("user").prefetch_related(
+            Prefetch("comments", queryset=GroupComment.objects.select_related("user").order_by("created_at", "pk")))
+        return page(request, qs.order_by("-created_at", "-pk"), "posts", serialize_post)
+    check_member(request, club_id)
+    image = data.get("image") or None
+    if image:
+        URLValidator(schemes=["https", "http"])(image)
+    content = data.get("content", "").strip()
+    if not (content or image):
+        raise ValidationError("Enter a message or image URL.")
+    post = GroupPost.objects.create(group_id=club_id, user=request.user, content=content, image=image)
+    return JsonResponse({"post": serialize_post(post)}, status=201)
 
 
-@csrf_exempt
-def api_club_join_toggle(request, club_id):
-    if request.method == "POST":
-        try:
-            payload = json.loads(request.body.decode("utf-8")) if request.body else {}
-            user_id = payload.get("user_id") or (request.user.id if request.user.is_authenticated else None)
-            if not user_id:
-                user = User.objects.first()
-                user_id = user.id if user else 1
-
-            club = Group.objects.get(id=club_id)
-            if club.members.filter(id=user_id).exists():
-                club.members.remove(user_id)
-                is_member = False
-            else:
-                club.members.add(user_id)
-                is_member = True
-
-            return JsonResponse({"success": True, "is_member": is_member, "member_count": club.members.count()})
-        except Exception as e:
-            return JsonResponse({"error": str(e)}, status=400)
-
-    return JsonResponse({"error": "Method not allowed"}, status=405)
+@endpoint("POST")
+def comment(request, data, club_id, post_id):
+    check_member(request, club_id)
+    post = GroupPost.objects.get(group_id=club_id, pk=post_id)
+    item = GroupComment.objects.create(post=post, user=request.user, content=required_text(data, "text"))
+    return JsonResponse({"comment": serialize_comment(item)}, status=201)
 
 
-@csrf_exempt
-def api_club_post_create(request, club_id):
-    if request.method == "POST":
-        try:
-            payload = json.loads(request.body.decode("utf-8"))
-            user_id = payload.get("user_id") or (request.user.id if request.user.is_authenticated else None)
-            if not user_id:
-                user = User.objects.first()
-                user_id = user.id if user else 1
-
-            post = GroupPost.objects.create(
-                group_id=club_id,
-                user_id=user_id,
-                content=payload.get("content", ""),
-                image=payload.get("image")
-            )
-            return JsonResponse({
-                "success": True,
-                "post": {
-                    "id": post.id,
-                    "user_id": post.user_id,
-                    "username": post.user.username,
-                    "avatar": f"https://api.dicebear.com/7.x/bottts/svg?seed={post.user.username}",
-                    "content": post.content,
-                    "image": post.image,
-                    "likes": 0,
-                    "timestamp": "Just now",
-                    "comments": []
-                }
-            }, status=201)
-        except Exception as e:
-            return JsonResponse({"error": str(e)}, status=400)
-
-    return JsonResponse({"error": "Method not allowed"}, status=405)
+@endpoint("POST")
+def like(request, data, club_id, post_id):
+    check_member(request, club_id)
+    post = GroupPost.objects.select_for_update().get(group_id=club_id, pk=post_id)
+    post.likes_count += 1
+    post.save(update_fields=["likes_count"])
+    return JsonResponse({"likes": post.likes_count})
 
 
-# ==========================================
-# AUTH API
-# ==========================================
-
-def api_users_list(request):
-    users = User.objects.all().order_by("id")
-    data = [
-        {
-            "id": u.id,
-            "username": u.username,
-            "email": u.email,
-            "is_staff": u.is_staff or u.username.lower() in ["shubh", "shubham", "admin"],
-            "role": "admin" if (u.is_staff or u.is_superuser or u.username.lower() in ["shubh", "shubham", "admin"]) else "user",
-            "avatar": f"https://api.dicebear.com/7.x/bottts/svg?seed={u.username}"
-        }
-        for u in users
-    ]
-    return JsonResponse({"users": data}, safe=False)
-
-
-# ==========================================
-# TMDB PROXY API
-# ==========================================
-
-def api_tmdb_search(request):
-    """
-    Search TMDb for movie metadata, poster, backdrop, runtime, and genres.
-    Usage: /api/tmdb/search/?title=Inception&year=2010
-    """
+@endpoint("GET")
+def api_tmdb_search(request, data):
     from .tmdb import fetch_movie_data
-
-    title = request.GET.get("title", "").strip()
-    year = request.GET.get("year", "").strip()
-
-    if not title:
-        return JsonResponse({"error": "Title parameter is required"}, status=400)
-
-    movie_data = fetch_movie_data(title, year if year else None)
-    if not movie_data:
-        return JsonResponse({"error": "Movie not found on TMDb"}, status=404)
-
-    return JsonResponse(movie_data)
-
+    if not (request.user.is_staff or request.user.is_superuser):
+        raise PermissionError
+    movie = fetch_movie_data(required_text(request.GET, "title"), request.GET.get("year"))
+    if not movie:
+        return JsonResponse({"error": "Movie metadata unavailable."}, status=404)
+    return JsonResponse(movie)

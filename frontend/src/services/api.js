@@ -1,69 +1,32 @@
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api';
+const base = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
+let csrfToken;
 
-/**
- * Helper to make JSON requests with error handling
- */
-async function request(endpoint, options = {}) {
-  const url = `${API_BASE_URL}${endpoint}`;
-  const defaultHeaders = {
-    'Content-Type': 'application/json',
-  };
-
-  try {
-    const res = await fetch(url, {
-      ...options,
-      headers: {
-        ...defaultHeaders,
-        ...options.headers,
-      },
-    });
-
-    if (!res.ok) {
-      const errText = await res.text();
-      console.warn(`API [${options.method || 'GET'} ${endpoint}] error:`, errText);
-      return null;
-    }
-
-    return await res.json();
-  } catch (error) {
-    console.warn(`API [${options.method || 'GET'} ${endpoint}] offline or unavailable:`, error.message);
-    return null;
+export async function request(path, method = 'GET', data) {
+  const headers = { Accept: 'application/json' };
+  if (method !== 'GET') {
+    if (!csrfToken) await request('/auth/session/');
+    headers['X-CSRFToken'] = csrfToken;
+    headers['Content-Type'] = 'application/json';
   }
+  const response = await fetch(base + path, {
+    method, headers, credentials: 'include', body: data === undefined ? undefined : JSON.stringify(data),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    if (response.status === 403) csrfToken = undefined;
+    throw new Error(result.error || `Request failed (${response.status}).`);
+  }
+  if (result.csrf) csrfToken = result.csrf;
+  return result;
 }
 
-export const api = {
-  // Movies & Genres
-  getMovies: () => request('/movies/'),
-  createMovie: (data) => request('/movies/', { method: 'POST', body: JSON.stringify(data) }),
-  deleteMovie: (movieId, userId, username) =>
-    request(`/movies/${movieId}/`, { method: 'DELETE', body: JSON.stringify({ user_id: userId, username: username }) }),
-  getGenres: () => request('/genres/'),
-
-  // Reviews
-  getReviews: (movieId) => request(`/reviews/${movieId ? `?movie_id=${movieId}` : ''}`),
-  saveReview: (data) => request('/reviews/', { method: 'POST', body: JSON.stringify(data) }),
-  deleteReview: (reviewId) => request(`/reviews/${reviewId}/`, { method: 'DELETE' }),
-
-  // Playlists
-  getPlaylists: () => request('/playlists/'),
-  createPlaylist: (data) => request('/playlists/', { method: 'POST', body: JSON.stringify(data) }),
-  togglePlaylistMovie: (playlistId, movieId) =>
-    request(`/playlists/${playlistId}/toggle-movie/`, { method: 'POST', body: JSON.stringify({ movie_id: movieId }) }),
-  deletePlaylist: (playlistId) => request(`/playlists/${playlistId}/`, { method: 'DELETE' }),
-
-  // Watchlist
-  getWatchlist: (userId) => request(`/watchlist/${userId ? `?user_id=${userId}` : ''}`),
-  toggleWatchlist: (movieId, userId) =>
-    request('/watchlist/', { method: 'POST', body: JSON.stringify({ movie_id: movieId, user_id: userId }) }),
-
-  // Clubs
-  getClubs: () => request('/clubs/'),
-  createClub: (data) => request('/clubs/', { method: 'POST', body: JSON.stringify(data) }),
-  toggleJoinClub: (clubId, userId) =>
-    request(`/clubs/${clubId}/join/`, { method: 'POST', body: JSON.stringify({ user_id: userId }) }),
-  createClubPost: (clubId, data) =>
-    request(`/clubs/${clubId}/posts/`, { method: 'POST', body: JSON.stringify(data) }),
-
-  // Users
-  getUsers: () => request('/auth/users/'),
-};
+export async function collection(path, key) {
+  const rows = [];
+  let offset = 0;
+  do {
+    const result = await request(`${path}?offset=${offset}`);
+    rows.push(...result[key]);
+    offset = result.next_offset;
+  } while (offset != null);
+  return rows;
+}

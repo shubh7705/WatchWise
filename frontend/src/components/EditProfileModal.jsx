@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { X, User, Sparkles } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import { useMovies } from '../context/MovieContext';
+import { X, User } from 'lucide-react';
+import { useAuth } from '../context/useAuth';
+import { useMovies } from '../context/useMovies';
 
 export const EditProfileModal = ({ isOpen, onClose }) => {
   const { currentUser, updateProfile } = useAuth();
@@ -12,9 +12,10 @@ export const EditProfileModal = ({ isOpen, onClose }) => {
 
   if (!isOpen || !currentUser) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    updateProfile({ bio, avatar });
+    const result = await updateProfile({ bio, avatar });
+    if (!result.success) { showToast(result.message, "error"); return; }
     showToast('Profile updated successfully!');
     onClose();
   };

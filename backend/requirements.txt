@@ -2,6 +2,7 @@ Django>=4.2,<5.2
 dj-database-url>=2.1.0
 django-cors-headers>=4.3.0
 gunicorn>=21.2.0
+waitress>=3,<4
 pillow>=10.0.0
 psycopg2-binary>=2.9.9
 python-decouple>=3.8

@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { X, Star, Sparkles, Send, Trash2, AlertTriangle } from 'lucide-react';
-import { useMovies, RATING_LEVELS } from '../context/MovieContext';
-import { useAuth } from '../context/AuthContext';
+import React, { useState } from 'react';
+import { X, Send, Trash2, AlertTriangle } from 'lucide-react';
+import { useMovies, RATING_LEVELS } from '../context/useMovies';
+import { useAuth } from '../context/useAuth';
 
 export const ReviewModal = ({ movie, isOpen, onClose, existingReview }) => {
   const { addOrUpdateReview, deleteReview } = useMovies();
@@ -10,47 +10,41 @@ export const ReviewModal = ({ movie, isOpen, onClose, existingReview }) => {
   const [rating, setRating] = useState(existingReview?.rating || 4);
   const [reviewText, setReviewText] = useState(existingReview?.review_text || '');
   const [containsSpoiler, setContainsSpoiler] = useState(existingReview?.contains_spoiler || false);
-  const [hoverRating, setHoverRating] = useState(null);
 
-  useEffect(() => {
-    if (existingReview) {
-      setRating(existingReview.rating);
-      setReviewText(existingReview.review_text || '');
-      setContainsSpoiler(existingReview.contains_spoiler || false);
-    } else {
-      setRating(4);
-      setReviewText('');
-      setContainsSpoiler(false);
-    }
-  }, [existingReview, isOpen]);
+
+  const [pending, setPending] = useState(null);
 
   if (!isOpen || !movie) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!currentUser) return;
-    const success = addOrUpdateReview({
+    if (!currentUser || pending) return;
+    setPending('save');
+    const success = await addOrUpdateReview({
       movieId: movie.id,
       rating,
       reviewText,
       containsSpoiler
     });
+    setPending(null);
     if (success) {
       onClose();
     }
   };
 
-  const handleDelete = () => {
-    if (existingReview) {
-      deleteReview(existingReview.id);
-      onClose();
+  const handleDelete = async () => {
+    if (existingReview && !pending) {
+      setPending('delete');
+      const success = await deleteReview(existingReview.id);
+      setPending(null);
+      if (success) onClose();
     }
   };
 
-  const selectedRatingObj = RATING_LEVELS.find(r => r.value === (hoverRating || rating)) || RATING_LEVELS[3];
+  const selectedRatingObj = RATING_LEVELS.find(r => r.value === rating) || RATING_LEVELS[3];
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div className="modal-overlay" onClick={pending ? undefined : onClose}>
       <div
         className="modal-content"
         onClick={(e) => e.stopPropagation()}
@@ -66,8 +60,8 @@ export const ReviewModal = ({ movie, isOpen, onClose, existingReview }) => {
               {movie.title} ({movie.release_year})
             </p>
           </div>
-          <button
-            onClick={onClose}
+          <button disabled={!!pending}
+            aria-label="Close review" onClick={pending ? undefined : onClose}
             className="btn btn-secondary"
             style={{ width: '36px', height: '36px', padding: 0, borderRadius: 'var(--radius-sm)' }}
           >
@@ -76,81 +70,22 @@ export const ReviewModal = ({ movie, isOpen, onClose, existingReview }) => {
         </div>
 
         <form onSubmit={handleSubmit}>
-          {/* 5-Level Rating Selector */}
-          <div style={{ marginBottom: '24px' }}>
-            <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '10px' }}>
-              Select Rating Level
-            </label>
-
-            {/* Stars Row */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', padding: '16px', background: 'var(--bg-surface-elevated)', borderRadius: 'var(--radius-md)', marginBottom: '14px' }}>
-              {[1, 2, 3, 4, 5].map((lvl) => {
-                 const isLit = lvl <= (hoverRating || rating);
-                 const lvlInfo = RATING_LEVELS.find(r => r.value === lvl);
-                 return (
-                  <button
-                    key={lvl}
-                    type="button"
-                    onMouseEnter={() => setHoverRating(lvl)}
-                    onMouseLeave={() => setHoverRating(null)}
-                    onClick={() => setRating(lvl)}
-                    style={{
-                      padding: '6px',
-                      background: 'none',
-                      border: 'none',
-                      cursor: 'pointer',
-                      transform: isLit ? 'scale(1.15)' : 'scale(1)',
-                      transition: 'transform 0.15s ease'
-                    }}
-                  >
-                    <Star
-                      size={32}
-                      fill={isLit ? lvlInfo.color : 'none'}
-                      color={isLit ? lvlInfo.color : 'var(--text-muted)'}
-                    />
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Rating Level Badges Selection */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '6px' }}>
-              {RATING_LEVELS.map((lvl) => {
-                const isSelected = rating === lvl.value;
-                return (
-                  <button
-                    key={lvl.value}
-                    type="button"
-                    onClick={() => setRating(lvl.value)}
-                    style={{
-                      padding: '8px 4px',
-                      fontSize: '0.75rem',
-                      fontWeight: 700,
-                      borderRadius: 'var(--radius-sm)',
-                      background: isSelected ? lvl.color : 'var(--bg-surface-elevated)',
-                      color: isSelected ? '#090c15' : 'var(--text-secondary)',
-                      border: isSelected ? `1px solid ${lvl.color}` : '1px solid var(--border-subtle)',
-                      transition: 'all 0.15s ease',
-                      textAlign: 'center'
-                    }}
-                  >
-                    {lvl.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div style={{ textAlign: 'center', marginTop: '10px', fontSize: '0.85rem', color: selectedRatingObj.color, fontWeight: 600 }}>
-              "{selectedRatingObj.description}"
-            </div>
-          </div>
+          <fieldset disabled={!!pending} className="rating-picker">
+            <legend>Your rating</legend>
+            {RATING_LEVELS.map(level => <label key={level.value} style={{ '--verdict-color':level.color }}>
+              <input type="radio" name="rating" value={level.value} checked={rating === level.value}
+                onChange={() => setRating(level.value)} />
+              <span><i/>{level.label}</span>
+            </label>)}
+            <p>{selectedRatingObj.description}</p>
+          </fieldset>
 
           {/* Written Review */}
           <div style={{ marginBottom: '16px' }}>
-            <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '8px' }}>
+            <label htmlFor="review-text" style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '8px' }}>
               Your Review & Thoughts (Optional)
             </label>
-            <textarea
+            <textarea disabled={!!pending} id="review-text"
               className="input-modern"
               rows={4}
               placeholder="What did you love or dislike about this movie? Any standout performances or scenes?"
@@ -163,7 +98,7 @@ export const ReviewModal = ({ movie, isOpen, onClose, existingReview }) => {
           {/* Spoiler Protection Toggle */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '24px', background: 'var(--bg-surface-elevated)', padding: '10px 14px', borderRadius: 'var(--radius-md)' }}>
             <input
-              type="checkbox"
+              disabled={!!pending} type="checkbox"
               id="spoilerCheck"
               checked={containsSpoiler}
               onChange={(e) => setContainsSpoiler(e.target.checked)}
@@ -178,32 +113,32 @@ export const ReviewModal = ({ movie, isOpen, onClose, existingReview }) => {
           {/* Actions */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
             {existingReview ? (
-              <button
+              <button disabled={!!pending}
                 type="button"
                 onClick={handleDelete}
                 className="btn btn-danger btn-sm"
                 style={{ borderRadius: 'var(--radius-md)' }}
               >
-                <Trash2 size={16} /> Delete Review
+                <Trash2 size={16} /> {pending === 'delete' ? 'Deleting…' : 'Delete Review'}
               </button>
             ) : <div />}
 
             <div style={{ display: 'flex', gap: '10px' }}>
-              <button
+              <button disabled={!!pending}
                 type="button"
-                onClick={onClose}
+                onClick={pending ? undefined : onClose}
                 className="btn btn-secondary"
                 style={{ borderRadius: 'var(--radius-md)' }}
               >
                 Cancel
               </button>
-              <button
+              <button disabled={!!pending}
                 type="submit"
                 className="btn btn-primary"
                 style={{ borderRadius: 'var(--radius-md)' }}
               >
                 <Send size={16} />
-                <span>{existingReview ? 'Update' : 'Publish Review'}</span>
+                <span>{pending === 'save' ? 'Saving…' : existingReview ? 'Update' : 'Publish Review'}</span>
               </button>
             </div>
           </div>

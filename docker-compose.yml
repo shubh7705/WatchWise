@@ -10,13 +10,13 @@ services:
     env_file:
       - .env
     environment:
-      - DEBUG=True
+      - DATABASE_URL=${DATABASE_URL:-sqlite:////app/data/db.sqlite3}
       - PYTHONUNBUFFERED=1
     volumes:
       - backend_media:/app/media
-      - backend_data:/app
+      - backend_data:/app/data
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/movies/"]
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health/"]
       interval: 15s
       timeout: 5s
       retries: 3

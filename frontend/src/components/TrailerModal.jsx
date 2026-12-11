@@ -1,6 +1,6 @@
 import React from 'react';
 import { X, Film, ExternalLink } from 'lucide-react';
-import { useMovies } from '../context/MovieContext';
+import { useMovies } from '../context/useMovies';
 
 export const TrailerModal = () => {
   const { activeTrailer, closeTrailer } = useMovies();
@@ -12,7 +12,7 @@ export const TrailerModal = () => {
     if (!url) return null;
     let videoId = null;
 
-    if (url.includes('youtube.com/watch?v=' || url.includes('youtube.com/watch?v='))) {
+    if (url.includes('youtube.com/watch?v=')) {
       videoId = url.split('v=')[1]?.split('&')[0];
     } else if (url.includes('youtu.be/')) {
       videoId = url.split('youtu.be/')[1]?.split('?')[0];

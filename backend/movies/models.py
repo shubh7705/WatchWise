@@ -96,3 +96,13 @@ class WatchHistory(models.Model):
 
     def __str__(self):
         return f"{self.user.username} watched {self.movie.title}"
+
+class SQLiteImportRecord(models.Model):
+    """Keep distinct source records identifiable across repeat imports."""
+    source = models.CharField(max_length=120)
+    table = models.CharField(max_length=120)
+    source_id = models.BigIntegerField()
+    target_id = models.BigIntegerField()
+
+    class Meta:
+        unique_together = ("source", "table", "source_id")

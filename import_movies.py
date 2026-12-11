@@ -19,6 +19,7 @@ File format example (movies.txt):
     Kantara
 """
 
+import getpass
 import sys
 import os
 import re
@@ -76,14 +77,12 @@ TMDB_DETAILS_URL = "https://api.themoviedb.org/3/movie"
 TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w500"
 TMDB_BACKDROP_BASE = "https://image.tmdb.org/t/p/original"
 
-def get_tmdb_headers():
-    key = get_env_var("TMDB_API_KEY", "")
-    return {
-        "accept": "application/json",
-        "Authorization": f"Bearer {key}"
-    }
-
-HEADERS_TMDB = get_tmdb_headers()
+TMDB = requests.Session()
+if "." in TMDB_API_KEY:
+    TMDB.headers["Authorization"] = f"Bearer {TMDB_API_KEY}"
+else:
+    TMDB.params["api_key"] = TMDB_API_KEY
+API = requests.Session()
 
 
 # Lazy Django initialization holder
@@ -151,14 +150,14 @@ def fetch_tmdb_metadata(title, year=None):
         params["year"] = year
 
     try:
-        res = requests.get(TMDB_SEARCH_URL, headers=HEADERS_TMDB, params=params, timeout=10)
+        res = TMDB.get(TMDB_SEARCH_URL, params=params, timeout=10)
         res.raise_for_status()
         results = res.json().get("results", [])
 
         # If search with year returned nothing, retry without year restriction
         if not results and year:
             params.pop("year", None)
-            res = requests.get(TMDB_SEARCH_URL, headers=HEADERS_TMDB, params=params, timeout=10)
+            res = TMDB.get(TMDB_SEARCH_URL, params=params, timeout=10)
             if res.ok:
                 results = res.json().get("results", [])
 
@@ -170,15 +169,14 @@ def fetch_tmdb_metadata(title, year=None):
 
         # Fetch detailed information (runtime, trailer, tagline, genres)
         details = {}
-        trailer_url = "https://www.youtube.com/watch?v=tQ0mzXRk-oI"
+        trailer_url = ""
         runtime = None
         genre_ids = movie.get("genre_ids", [])
         tagline = ""
 
         try:
-            d_res = requests.get(
+            d_res = TMDB.get(
                 f"{TMDB_DETAILS_URL}/{movie_id}",
-                headers=HEADERS_TMDB,
                 params={"language": "en-US", "append_to_response": "videos"},
                 timeout=10,
             )
@@ -221,23 +219,23 @@ def fetch_tmdb_metadata(title, year=None):
             "tagline": tagline,
             "release_year": resolved_year,
             "release_date": release_date,
-            "duration_minutes": runtime or 130,
+            "duration_minutes": runtime,
             "vote_average": round(float(vote_avg), 1),
             "vote_count": int(vote_cnt),
             "popularity": round(float(popularity), 1),
             "poster": f"{TMDB_IMAGE_BASE}{poster_path}" if poster_path else "",
             "backdrop": f"{TMDB_BACKDROP_BASE}{backdrop_path}" if backdrop_path else "",
             "trailer_url": trailer_url,
-            "genres": genre_ids,
+            "tmdb_genres": details.get("genres", []),
             "tmdb_id": movie_id,
-            "streaming_on": ["Netflix", "Prime Video"],
-            "mood_tags": ["Trending", "Must Watch"],
+            "streaming_on": [],
+            "mood_tags": [],
             "featured": False,
             "username": ADMIN_USERNAME,
         }
 
     except Exception as e:
-        print(f"   [!] Error querying TMDb for '{title}': {e}")
+        print(f"   [!] Metadata unavailable for {title}.")
         return None
 
 
@@ -247,12 +245,15 @@ def get_existing_movies(use_direct_db=False):
     """
     if not use_direct_db:
         try:
-            res = requests.get(f"{API_BASE_URL}/movies/", timeout=3)
-            if res.ok:
-                data = res.json().get("movies", [])
-                existing_tmdb_ids = {m.get("tmdb_id") for m in data if m.get("tmdb_id")}
-                existing_titles = {m.get("title", "").strip().lower() for m in data}
-                return existing_tmdb_ids, existing_titles
+            data = []
+            offset = 0
+            while offset is not None:
+                res = API.get(f"{API_BASE_URL}/movies/", params={"offset": offset}, timeout=10)
+                res.raise_for_status()
+                page = res.json()
+                data.extend(page["movies"])
+                offset = page.get("next_offset")
+            return {m["tmdb_id"] for m in data if m["tmdb_id"]}, {m["title"].strip().lower() for m in data}
         except Exception:
             pass
 
@@ -272,7 +273,7 @@ def add_movie_via_api(payload):
     """
     url = f"{API_BASE_URL}/movies/"
     try:
-        res = requests.post(url, json=payload, timeout=10)
+        res = API.post(url, json=payload, timeout=10)
         if res.status_code == 201:
             return True, res.json().get("movie", {})
         else:
@@ -294,40 +295,12 @@ def add_movie_via_orm(payload):
     if not init_django():
         return False, "Django initialization failed"
 
-    from movies.models import Movie, Genre
+    from movies.api_views import save_movie
     from django.contrib.auth.models import User
-    from django.db.models import Q
 
     try:
-        user = User.objects.filter(username__iexact=ADMIN_USERNAME).first()
-        movie = Movie.objects.create(
-            title=payload.get("title", "Untitled"),
-            original_title=payload.get("original_title", ""),
-            original_language=payload.get("original_language", "en"),
-            overview=payload.get("overview", ""),
-            tagline=payload.get("tagline", ""),
-            release_year=payload.get("release_year"),
-            release_date=payload.get("release_date", ""),
-            language=payload.get("language", "English"),
-            vote_average=float(payload.get("vote_average", 0.0) or 0.0),
-            vote_count=int(payload.get("vote_count", 0) or 0),
-            popularity=float(payload.get("popularity", 0.0) or 0.0),
-            poster=payload.get("poster"),
-            backdrop=payload.get("backdrop"),
-            trailer_url=payload.get("trailer_url"),
-            duration_minutes=payload.get("duration_minutes"),
-            streaming_on=payload.get("streaming_on", []),
-            mood_tags=payload.get("mood_tags", []),
-            featured=payload.get("featured", False),
-            tmdb_id=payload.get("tmdb_id"),
-            created_by=user,
-        )
-
-        genre_ids = payload.get("genres", [])
-        if genre_ids:
-            genres = Genre.objects.filter(Q(id__in=genre_ids) | Q(tmdb_id__in=genre_ids))
-            movie.genres.set(genres)
-
+        creator = User.objects.filter(username__iexact=ADMIN_USERNAME).first()
+        movie = save_movie(payload, creator)
         return True, {"id": movie.id, "title": movie.title, "vote_average": movie.vote_average}
     except Exception as e:
         return False, str(e)
@@ -380,6 +353,17 @@ def main():
     except Exception:
         use_direct_db = True
         print("[i] Backend server not detected at http://127.0.0.1:8000. Using direct Database ORM mode.")
+
+    if not use_direct_db:
+        token = API.get(f"{API_BASE_URL}/auth/session/", timeout=10).json()["csrf"]
+        password = get_env_var("WATCHWISE_ADMIN_PASSWORD") or getpass.getpass("Staff password: ")
+        response = API.post(f"{API_BASE_URL}/auth/login/", headers={"X-CSRFToken": token, "Referer": API_BASE_URL + "/"},
+                            json={"username": ADMIN_USERNAME, "password": password}, timeout=10)
+        response.raise_for_status()
+        account = response.json()
+        if not account["user"]["is_staff"]:
+            raise SystemExit("A staff account is required for API imports.")
+        API.headers.update({"X-CSRFToken": account["csrf"], "Referer": API_BASE_URL + "/"})
 
     # Fetch existing movies to prevent duplicates
     existing_tmdb_ids, existing_titles = get_existing_movies(use_direct_db)

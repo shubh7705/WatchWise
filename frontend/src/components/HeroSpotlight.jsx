@@ -1,21 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Sparkles,
-  Star,
-  Clock,
-  Calendar,
-  Globe,
-  Bookmark,
-  BookmarkCheck,
-  ChevronRight,
-  ChevronLeft,
-  Info,
-  Play
-} from 'lucide-react';
-import { useMovies } from '../context/MovieContext';
+import { Star, Clock, Calendar, Globe, Bookmark, BookmarkCheck, ChevronRight, ChevronLeft, Info, Play } from 'lucide-react';
+import { useMovies } from '../context/useMovies';
 
 export const HeroSpotlight = ({ onSelectMovie }) => {
-  const { movies, genres, isWatched, toggleWatch, getMovieRatingStats, openTrailer } = useMovies();
+  const { movies, genres, isWatched, toggleWatch, accountReady, getMovieRatingStats, openTrailer } = useMovies();
   
   // Featured movies pool
   const featuredPool = movies.filter(m => m.featured || m.poster).slice(0, 5);
@@ -178,7 +166,7 @@ export const HeroSpotlight = ({ onSelectMovie }) => {
           </button>
 
           <button
-            onClick={() => toggleWatch(currentMovie.id)}
+            disabled={!accountReady} onClick={() => toggleWatch(currentMovie.id)}
             className="btn btn-secondary btn-lg"
             style={{
               borderRadius: 'var(--radius-sm)',

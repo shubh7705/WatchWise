@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { X, Sparkles, Film, Loader2, Image as ImageIcon, Check, ShieldAlert, Star, Flame } from 'lucide-react';
-import { useMovies } from '../context/MovieContext';
-import { useAuth } from '../context/AuthContext';
+import { X, Sparkles, Film, Loader2, Image as ImageIcon, Check, Star, Flame } from 'lucide-react';
+import { useMovies } from '../context/useMovies';
+import { useAuth } from '../context/useAuth';
 
 export const AddMovieModal = ({ isOpen, onClose, onMovieAdded }) => {
   const { genres, addMovie, fetchTmdbMovie, showToast } = useMovies();
@@ -10,18 +10,20 @@ export const AddMovieModal = ({ isOpen, onClose, onMovieAdded }) => {
   const [title, setTitle] = useState('');
   const [releaseYear, setReleaseYear] = useState('');
   const [overview, setOverview] = useState('');
-  const [language, setLanguage] = useState('Hindi');
-  const [durationMinutes, setDurationMinutes] = useState(135);
+  const [language, setLanguage] = useState('');
+  const [durationMinutes, setDurationMinutes] = useState('');
   const [poster, setPoster] = useState('');
   const [backdrop, setBackdrop] = useState('');
   const [tagline, setTagline] = useState('');
-  const [selectedGenres, setSelectedGenres] = useState([1, 17]);
+  const [selectedGenres, setSelectedGenres] = useState([]);
   const [voteAverage, setVoteAverage] = useState(null);
   const [voteCount, setVoteCount] = useState(null);
   const [popularity, setPopularity] = useState(null);
   const [originalTitle, setOriginalTitle] = useState('');
   const [originalLanguage, setOriginalLanguage] = useState('');
   const [trailerUrl, setTrailerUrl] = useState('');
+  const [externalGenres, setExternalGenres] = useState([]);
+  const [releaseDate, setReleaseDate] = useState('');
   const [tmdbId, setTmdbId] = useState(null);
   const [isFetchingTmdb, setIsFetchingTmdb] = useState(false);
 
@@ -29,18 +31,20 @@ export const AddMovieModal = ({ isOpen, onClose, onMovieAdded }) => {
     setTitle('');
     setReleaseYear('');
     setOverview('');
-    setLanguage('Hindi');
-    setDurationMinutes(135);
+    setLanguage('');
+    setDurationMinutes('');
     setPoster('');
     setBackdrop('');
     setTagline('');
-    setSelectedGenres([1, 17]);
+    setSelectedGenres([]);
     setVoteAverage(null);
     setVoteCount(null);
     setPopularity(null);
     setOriginalTitle('');
     setOriginalLanguage('');
     setTrailerUrl('');
+    setExternalGenres([]);
+    setReleaseDate('');
     setTmdbId(null);
     setIsFetchingTmdb(false);
   };
@@ -66,7 +70,10 @@ export const AddMovieModal = ({ isOpen, onClose, onMovieAdded }) => {
         if (data.poster) setPoster(data.poster);
         if (data.backdrop) setBackdrop(data.backdrop);
         if (data.tagline) setTagline(data.tagline);
-        if (data.genres && data.genres.length > 0) setSelectedGenres(data.genres);
+        const missing = data.tmdb_genres.filter(g => !genres.some(local => local.tmdb_id === g.id));
+        setExternalGenres(missing);
+        setSelectedGenres([...data.genres, ...missing.map(g => 'tmdb-' + g.id)]);
+        setReleaseDate(data.release_date || '');
         if (data.vote_average !== undefined) setVoteAverage(data.vote_average);
         if (data.vote_count !== undefined) setVoteCount(data.vote_count);
         if (data.popularity !== undefined) setPopularity(data.popularity);
@@ -103,6 +110,8 @@ export const AddMovieModal = ({ isOpen, onClose, onMovieAdded }) => {
     let finalDuration = durationMinutes;
     let finalTagline = tagline;
     let finalGenres = selectedGenres;
+    let finalExternal = externalGenres.filter(g => selectedGenres.includes('tmdb-' + g.id));
+    let finalDate = releaseDate;
     let finalVoteAverage = voteAverage;
     let finalVoteCount = voteCount;
     let finalPopularity = popularity;
@@ -117,6 +126,12 @@ export const AddMovieModal = ({ isOpen, onClose, onMovieAdded }) => {
       try {
         const data = await fetchTmdbMovie(title, releaseYear);
         if (data) {
+          if (!finalDate) finalDate = data.release_date;
+          if (!tmdbId && !finalGenres.length) {
+            finalExternal = data.tmdb_genres.filter(g => !genres.some(local => local.tmdb_id === g.id));
+          }
+          if (!finalLanguage) finalLanguage = data.language;
+          if (!finalDuration) finalDuration = data.duration_minutes;
           if (data.poster && !finalPoster) finalPoster = data.poster;
           if (data.backdrop && !finalBackdrop) finalBackdrop = data.backdrop;
           if (data.overview && !finalOverview) finalOverview = data.overview;
@@ -141,15 +156,17 @@ export const AddMovieModal = ({ isOpen, onClose, onMovieAdded }) => {
     const newMovie = await addMovie({
       title,
       original_title: finalOriginalTitle || title,
-      original_language: finalOriginalLanguage || 'en',
-      release_year: finalYear || new Date().getFullYear(),
+      original_language: finalOriginalLanguage,
+      release_year: finalYear || null,
       overview: finalOverview,
       language: finalLanguage,
-      duration_minutes: finalDuration,
+      duration_minutes: finalDuration || null,
       poster: finalPoster,
       backdrop: finalBackdrop,
       tagline: finalTagline,
-      genres: finalGenres,
+      genres: finalGenres.filter(id => typeof id === "number"),
+      tmdb_genres: finalExternal,
+      release_date: finalDate || "",
       vote_average: finalVoteAverage,
       vote_count: finalVoteCount,
       popularity: finalPopularity,
@@ -271,7 +288,7 @@ export const AddMovieModal = ({ isOpen, onClose, onMovieAdded }) => {
           </div>
 
           {/* Grid Layout for details & poster preview */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 140px', gap: '20px', marginBottom: '18px' }}>
+          <div className="movie-editor-fields">
             <div>
               <div style={{ marginBottom: '14px' }}>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '6px' }}>
@@ -296,6 +313,7 @@ export const AddMovieModal = ({ isOpen, onClose, onMovieAdded }) => {
                     onChange={(e) => setLanguage(e.target.value)}
                     className="input-modern"
                   >
+                    <option value="">Unknown</option>
                     <option value="Hindi">Hindi</option>
                     <option value="Telugu">Telugu</option>
                     <option value="Tamil">Tamil</option>
@@ -397,7 +415,7 @@ export const AddMovieModal = ({ isOpen, onClose, onMovieAdded }) => {
               Select Genres
             </label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-              {genres.map(g => {
+              {[...genres, ...externalGenres.map(g => ({ ...g, id: 'tmdb-' + g.id }))].map(g => {
                 const isSelected = selectedGenres.includes(g.id);
                 return (
                   <button
@@ -410,7 +428,7 @@ export const AddMovieModal = ({ isOpen, onClose, onMovieAdded }) => {
                       fontSize: '0.75rem',
                       fontWeight: 600,
                       background: isSelected ? 'var(--primary)' : 'var(--bg-surface-elevated)',
-                      color: isSelected ? '#090c15' : 'var(--text-secondary)',
+                      color: isSelected ? '#fff' : 'var(--text-secondary)',
                       border: isSelected ? '1px solid var(--primary)' : '1px solid var(--border-subtle)',
                       cursor: 'pointer',
                       display: 'inline-flex',

@@ -1,17 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import {
-  ArrowLeft,
-  Users,
-  MessageSquare,
-  Heart,
-  Send,
-  Image as ImageIcon,
-  Share2,
-  Check
-} from 'lucide-react';
-import { useMovies } from '../context/MovieContext';
-import { useAuth } from '../context/AuthContext';
+import { ArrowLeft, Users, MessageSquare, Heart, Send, Check } from 'lucide-react';
+import { useMovies } from '../context/useMovies';
+import { useAuth } from '../context/useAuth';
 
 export const ClubDetailPage = ({ clubId: propClubId, onBack: propOnBack }) => {
   const { id: paramId } = useParams();
@@ -19,7 +10,7 @@ export const ClubDetailPage = ({ clubId: propClubId, onBack: propOnBack }) => {
   const clubId = propClubId || paramId;
   const onBack = propOnBack || (() => navigate('/clubs'));
 
-  const { clubs, joinClub, addClubPost, addClubComment, likeClubPost, showToast } = useMovies();
+  const { clubs, loadPosts, joinClub, addClubPost, addClubComment, likeClubPost } = useMovies();
   const { currentUser } = useAuth();
 
   const [postContent, setPostContent] = useState('');
@@ -27,6 +18,12 @@ export const ClubDetailPage = ({ clubId: propClubId, onBack: propOnBack }) => {
   const [commentInputs, setCommentInputs] = useState({});
 
   const club = clubs.find(c => c.id === Number(clubId));
+
+  useEffect(() => {
+    let active = true;
+    loadPosts(Number(clubId), () => active);
+    return () => { active = false; };
+  }, [clubId, loadPosts]);
 
   if (!club) {
     return (
@@ -39,26 +36,27 @@ export const ClubDetailPage = ({ clubId: propClubId, onBack: propOnBack }) => {
     );
   }
 
-  const isMember = currentUser ? club.members?.includes(currentUser.id) : false;
+  const isMember = currentUser ? club.is_member : false;
 
-  const handleCreatePost = (e) => {
+  const handleCreatePost = async (e) => {
     e.preventDefault();
     if (!postContent.trim() && !postImage.trim()) return;
 
-    addClubPost(club.id, {
+    const saved = await addClubPost(club.id, {
       content: postContent,
       image: postImage || null
     });
 
+    if (!saved) return;
     setPostContent('');
     setPostImage('');
   };
 
-  const handleAddComment = (postId) => {
+  const handleAddComment = async (postId) => {
     const text = commentInputs[postId];
     if (!text || !text.trim()) return;
 
-    addClubComment(club.id, postId, text);
+    if (!await addClubComment(club.id, postId, text)) return;
     setCommentInputs(prev => ({ ...prev, [postId]: '' }));
   };
 
@@ -84,8 +82,8 @@ export const ClubDetailPage = ({ clubId: propClubId, onBack: propOnBack }) => {
       >
         <div
           style={{
-            height: '180px',
-            backgroundImage: `url(${club.banner})`,
+            height: 'clamp(180px, 25vw, 360px)',
+            backgroundImage: `url(${club.avatar})`,
             backgroundSize: 'cover',
             backgroundPosition: 'center',
             position: 'relative'
@@ -95,7 +93,7 @@ export const ClubDetailPage = ({ clubId: propClubId, onBack: propOnBack }) => {
             style={{
               position: 'absolute',
               inset: 0,
-              background: 'linear-gradient(180deg, rgba(9,12,21,0.2) 0%, rgba(9,12,21,0.95) 100%)'
+              background: 'linear-gradient(180deg, rgba(9,9,10,0.2) 0%, rgba(9,9,10,0.95) 100%)'
             }}
           />
         </div>
@@ -109,9 +107,9 @@ export const ClubDetailPage = ({ clubId: propClubId, onBack: propOnBack }) => {
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', marginBottom: '14px', maxWidth: '650px' }}>
                 {club.description}
               </p>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '16px', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '16px', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <Users size={14} color="var(--primary)" /> {club.members?.length || 1} {club.members?.length === 1 ? 'member' : 'members'}
+                  <Users size={14} color="var(--primary)" /> {club.member_count} {club.member_count === 1 ? 'member' : 'members'}
                 </span>
                 <span>Created by @{club.created_by_name || 'Admin'}</span>
               </div>
@@ -130,7 +128,7 @@ export const ClubDetailPage = ({ clubId: propClubId, onBack: propOnBack }) => {
       </div>
 
       {/* Create New Post Box */}
-      <div
+      {isMember && <div
         className="glass-card"
         style={{
           padding: '20px 24px',
@@ -179,12 +177,12 @@ export const ClubDetailPage = ({ clubId: propClubId, onBack: propOnBack }) => {
             </button>
           </div>
         </form>
-      </div>
+      </div>}
 
       {/* Posts Feed */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
         <h3 style={{ fontSize: '1.2rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <MessageSquare size={18} color="var(--primary)" /> Discussion Feed ({club.posts?.length || 0})
+          <MessageSquare size={18} color="var(--primary)" /> Discussion Feed ({club.post_count})
         </h3>
 
         {club.posts && club.posts.length > 0 ? (
@@ -193,7 +191,7 @@ export const ClubDetailPage = ({ clubId: propClubId, onBack: propOnBack }) => {
               {/* Author header */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
                 <img
-                  src={post.user_avatar || 'https://api.dicebear.com/7.x/bottts/svg?seed=' + post.username}
+                  src={post.avatar || 'https://api.dicebear.com/7.x/bottts/svg?seed=' + post.username}
                   alt={post.username}
                   style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover' }}
                 />
@@ -228,6 +226,7 @@ export const ClubDetailPage = ({ clubId: propClubId, onBack: propOnBack }) => {
               {/* Likes & Comments Counters */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '16px', borderTop: '1px solid var(--border-subtle)', paddingTop: '12px', marginBottom: '16px' }}>
                 <button
+                  disabled={!isMember}
                   onClick={() => likeClubPost(club.id, post.id)}
                   className="btn btn-ghost btn-sm"
                   style={{ color: post.likes > 0 ? '#f43f5e' : 'var(--text-secondary)', padding: '4px 8px' }}
@@ -249,7 +248,7 @@ export const ClubDetailPage = ({ clubId: propClubId, onBack: propOnBack }) => {
                       <span style={{ fontWeight: 700, color: 'var(--primary)', marginRight: '6px' }}>
                         @{c.username}:
                       </span>
-                      <span style={{ color: 'var(--text-secondary)' }}>{c.content}</span>
+                      <span style={{ color: 'var(--text-secondary)' }}>{c.text}</span>
                     </div>
                   ))}
                 </div>
@@ -260,6 +259,7 @@ export const ClubDetailPage = ({ clubId: propClubId, onBack: propOnBack }) => {
                 <input
                   type="text"
                   placeholder="Write a reply..."
+                  disabled={!isMember}
                   value={commentInputs[post.id] || ''}
                   onChange={(e) => setCommentInputs({ ...commentInputs, [post.id]: e.target.value })}
                   onKeyDown={(e) => {

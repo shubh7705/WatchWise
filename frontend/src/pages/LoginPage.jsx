@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Film, Lock, User } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { Lock, User } from 'lucide-react';
+import { AccountLayout } from '../components/AccountLayout';
+import { useAuth } from '../context/useAuth';
 
 export const LoginPage = ({ onNavigateToSignup, onSuccess }) => {
   const { login } = useAuth();
@@ -8,10 +9,10 @@ export const LoginPage = ({ onNavigateToSignup, onSuccess }) => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    const result = login(username, password);
+    const result = await login(username, password);
     if (result.success) {
       onSuccess();
     } else {
@@ -20,39 +21,7 @@ export const LoginPage = ({ onNavigateToSignup, onSuccess }) => {
   };
 
   return (
-    <div className="app-container" style={{ padding: '60px 0 80px', display: 'flex', justifyContent: 'center' }}>
-      <div
-        className="glass-panel"
-        style={{
-          width: '100%',
-          maxWidth: '460px',
-          padding: '36px',
-          boxShadow: 'var(--shadow-lg)'
-        }}
-      >
-        {/* Brand */}
-        <div style={{ textAlign: 'center', marginBottom: '28px' }}>
-          <div
-            style={{
-              width: '50px',
-              height: '50px',
-              borderRadius: '14px',
-              background: 'linear-gradient(135deg, #f59e0b, #d97706)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginBottom: '12px',
-              boxShadow: '0 4px 20px var(--primary-glow)'
-            }}
-          >
-            <Film size={26} color="#090c15" />
-          </div>
-          <h2 style={{ fontSize: '1.6rem', fontWeight: 900 }}>Welcome Back</h2>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
-            Sign in to access your custom watchlist, reviews, and clubs.
-          </p>
-        </div>
-
+    <AccountLayout title="Sign in">
         {error && (
           <div style={{ padding: '10px 14px', background: 'rgba(244, 63, 94, 0.15)', border: '1px solid rgba(244, 63, 94, 0.3)', borderRadius: 'var(--radius-sm)', color: '#fb7185', fontSize: '0.85rem', marginBottom: '18px' }}>
             {error}
@@ -112,7 +81,6 @@ export const LoginPage = ({ onNavigateToSignup, onSuccess }) => {
             Sign Up
           </button>
         </div>
-      </div>
-    </div>
+    </AccountLayout>
   );
 };

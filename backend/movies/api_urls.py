@@ -25,6 +25,13 @@ urlpatterns = [
     path("clubs/<int:club_id>/join/", api_views.api_club_join_toggle, name="api_club_join_toggle"),
     path("clubs/<int:club_id>/posts/", api_views.api_club_post_create, name="api_club_post_create"),
 
+    path("clubs/<int:club_id>/posts/<int:post_id>/comments/", api_views.comment),
+    path("clubs/<int:club_id>/posts/<int:post_id>/likes/", api_views.like),
+    path("auth/session/", api_views.session),
+    path("auth/login/", api_views.sign_in),
+    path("auth/signup/", api_views.sign_up),
+    path("auth/logout/", api_views.sign_out),
+    path("auth/profile/", api_views.edit_profile),
     # Auth
     path("auth/users/", api_views.api_users_list, name="api_users_list"),
 

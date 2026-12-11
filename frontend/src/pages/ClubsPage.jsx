@@ -1,7 +1,7 @@
 import React from 'react';
-import { Users, Plus, MessageSquare, Heart, ArrowRight, Sparkles, Check } from 'lucide-react';
-import { useMovies } from '../context/MovieContext';
-import { useAuth } from '../context/AuthContext';
+import { Users, Plus, ArrowRight, Check } from 'lucide-react';
+import { useMovies } from '../context/useMovies';
+import { useAuth } from '../context/useAuth';
 
 export const ClubsPage = ({ onSelectClub, onOpenCreateClub }) => {
   const { clubs, joinClub } = useMovies();
@@ -9,34 +9,7 @@ export const ClubsPage = ({ onSelectClub, onOpenCreateClub }) => {
 
   return (
     <div className="app-container" style={{ paddingBottom: '70px' }}>
-      {/* Header Banner */}
-      <div
-        className="glass-panel"
-        style={{
-          padding: '36px',
-          margin: '24px 0 36px',
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: 'var(--radius-md)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '20px'
-        }}
-      >
-        <div>
-          <span className="badge badge-surface" style={{ marginBottom: '10px' }}>
-            Communities
-          </span>
-          <h1 style={{ fontSize: 'clamp(1.8rem, 3.5vw, 2.5rem)', fontWeight: 900, marginBottom: '8px' }}>
-            Movie Clubs
-          </h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', maxWidth: '600px' }}>
-            Participate in film discussions, share thoughts, and explore community posts.
-          </p>
-        </div>
-
+      <div className="library-heading"><h1>Movie clubs</h1>
         <button
           onClick={onOpenCreateClub}
           className="btn btn-primary btn-lg"
@@ -46,125 +19,28 @@ export const ClubsPage = ({ onSelectClub, onOpenCreateClub }) => {
         </button>
       </div>
 
-      {/* Clubs Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '24px' }}>
-        {clubs.map((club) => {
-          const isMember = currentUser ? club.members?.includes(currentUser.id) : false;
-
-          return (
-            <div
-              key={club.id}
-              className="glass-card"
-              style={{
-                overflow: 'hidden',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between'
-              }}
-            >
-              <div>
-                {/* Club Banner */}
-                <div
-                  style={{
-                    height: '140px',
-                    backgroundImage: `url(${club.banner})`,
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center',
-                    position: 'relative'
-                  }}
-                >
-                  <div
-                    style={{
-                      position: 'absolute',
-                      inset: 0,
-                      background: 'linear-gradient(180deg, rgba(9,12,21,0.2) 0%, rgba(9,12,21,0.85) 100%)'
-                    }}
-                  />
-                  <div
-                    style={{
-                      position: 'absolute',
-                      bottom: '12px',
-                      left: '16px',
-                      right: '16px',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'flex-end'
-                    }}
-                  >
-                    <span
-                      className="badge"
-                      style={{
-                        background: 'rgba(9,12,21,0.8)',
-                        backdropFilter: 'blur(8px)',
-                        color: 'var(--text-secondary)'
-                      }}
-                    >
-                      <Users size={12} /> {club.members?.length || 1} {club.members?.length === 1 ? 'member' : 'members'}
-                    </span>
-
-                    {isMember && (
-                      <span className="badge badge-emerald" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                        <Check size={12} /> Joined
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Club Content */}
-                <div style={{ padding: '20px' }}>
-                  <h3 style={{ fontSize: '1.2rem', fontWeight: 800, marginBottom: '8px', color: 'var(--text-primary)' }}>
-                    {club.name}
-                  </h3>
-                  <p
-                    style={{
-                      color: 'var(--text-secondary)',
-                      fontSize: '0.88rem',
-                      lineHeight: 1.5,
-                      marginBottom: '16px',
-                      display: '-webkit-box',
-                      WebkitLineClamp: 3,
-                      WebkitBoxOrient: 'vertical',
-                      overflow: 'hidden'
-                    }}
-                  >
-                    {club.description}
-                  </p>
-                </div>
+      <div className="club-grid">
+        {clubs.map(club => {
+          const joined = currentUser && club.is_member;
+          return <article key={club.id} className="club-card">
+            <button className="club-cover" onClick={() => onSelectClub(club.id)} aria-label={'Open ' + club.name}>
+              {club.avatar && <img src={club.avatar} alt=""/>}
+              <span><small>{club.category}</small><strong>{club.name}</strong></span>
+            </button>
+            <div className="club-summary">
+              <div className="club-meta"><Users size={15}/> {club.member_count} {club.member_count === 1 ? 'member' : 'members'}
+                {joined && <span><Check size={14}/> Joined</span>}
               </div>
-
-              {/* Actions Footer */}
-              <div
-                style={{
-                  padding: '14px 20px',
-                  background: 'var(--bg-surface-elevated)',
-                  borderTop: '1px solid var(--border-subtle)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '10px'
-                }}
-              >
-                <button
-                  onClick={() => joinClub(club.id)}
-                  className={`btn btn-sm ${isMember ? 'btn-secondary' : 'btn-primary'}`}
-                  style={{ borderRadius: 'var(--radius-sm)' }}
-                >
-                  {isMember ? 'Leave Club' : 'Join Club'}
-                </button>
-
-                <button
-                  onClick={() => onSelectClub(club.id)}
-                  className="btn btn-sm btn-ghost"
-                  style={{ color: 'var(--primary)', fontWeight: 600 }}
-                >
-                  <span>Open Feed ({club.posts?.length || 0})</span>
-                  <ArrowRight size={15} />
-                </button>
+              {club.description && <p>{club.description}</p>}
+              <div className="club-links">
+                <button className="btn btn-secondary btn-sm" onClick={() => joinClub(club.id)}>{joined ? 'Leave Club' : 'Join Club'}</button>
+                <button className="text-action" onClick={() => onSelectClub(club.id)}>Open Feed ({club.post_count}) <ArrowRight size={15}/></button>
               </div>
             </div>
-          );
+          </article>;
         })}
       </div>
+      {!clubs.length && <p className="muted">No movie clubs yet.</p>}
     </div>
   );
 };

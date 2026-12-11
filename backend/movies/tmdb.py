@@ -6,14 +6,9 @@ url_movie_details = "https://api.themoviedb.org/3/movie"
 TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w500"
 TMDB_BACKDROP_BASE = "https://image.tmdb.org/t/p/original"
 
-HEADERS = {
-    "accept": "application/json",
-    "Authorization": f"Bearer {settings.TMDB_API_KEY}"
-}
-
-
 def fetch_movie_data(title, year=None):
-    if not title:
+    key = settings.TMDB_API_KEY
+    if not title or not key:
         return None
 
     params = {
@@ -22,6 +17,13 @@ def fetch_movie_data(title, year=None):
         "language": "en-US",
         "page": 1
     }
+    headers = {"accept": "application/json"}
+    credentials = {}
+    if "." in key:
+        headers["Authorization"] = f"Bearer {key}"
+    else:
+        credentials["api_key"] = key
+    params.update(credentials)
     if year:
         params["year"] = year
 
@@ -29,7 +31,7 @@ def fetch_movie_data(title, year=None):
         # Step 1: Search movie
         response = requests.get(
             url_movie,
-            headers=HEADERS,
+            headers=headers,
             params=params,
             timeout=5
         )
@@ -44,16 +46,16 @@ def fetch_movie_data(title, year=None):
 
         # Step 2: Get extended details with videos
         runtime = None
-        genre_ids = []
+        genre_ids = movie.get("genre_ids", [])
         tagline = ""
-        trailer_url = "https://www.youtube.com/watch?v=tQ0mzXRk-oI"
+        trailer_url = ""
 
         details = {}
         try:
             details_response = requests.get(
                 f"{url_movie_details}/{movie_id}",
-                headers=HEADERS,
-                params={"language": "en-US", "append_to_response": "videos"},
+                headers=headers,
+                params={**credentials, "language": "en-US", "append_to_response": "videos"},
                 timeout=5
             )
             if details_response.ok:
@@ -67,8 +69,8 @@ def fetch_movie_data(title, year=None):
                     if v.get("type") == "Trailer" and v.get("site") == "YouTube":
                         trailer_url = f"https://www.youtube.com/watch?v={v.get('key')}"
                         break
-        except requests.exceptions.RequestException as e:
-            print("Details API failed:", e)
+        except requests.exceptions.RequestException:
+            pass
 
         raw_lang = details.get("original_language") or movie.get("original_language", "en")
         lang_map = {
@@ -98,7 +100,7 @@ def fetch_movie_data(title, year=None):
             "overview": details.get("overview") or movie.get("overview", ""),
             "release_year": int(release_date[:4]) if release_date and len(release_date) >= 4 else None,
             "release_date": release_date,
-            "duration_minutes": runtime or 135,
+            "duration_minutes": runtime,
             "vote_average": round(float(vote_avg), 1),
             "vote_count": int(vote_cnt),
             "popularity": round(float(popularity), 1),
@@ -111,10 +113,10 @@ def fetch_movie_data(title, year=None):
                 if (details.get("backdrop_path") or movie.get("backdrop_path")) else ""
             ),
             "genre_ids": genre_ids,
+            "tmdb_genres": details.get("genres", []),
             "tagline": tagline,
             "trailer_url": trailer_url
         }
 
-    except requests.exceptions.RequestException as e:
-        print("TMDB API failed:", e)
+    except requests.exceptions.RequestException:
         return None
