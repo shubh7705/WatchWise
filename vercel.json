@@ -4,7 +4,7 @@
   "buildCommand": "npm --prefix frontend run build -- --mode vercel",
   "outputDirectory": "frontend/dist",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://watchwise-1-lm79.onrender.com/api/:path*" },
+    { "source": "/api/:path(.*)", "destination": "https://watchwise-1-lm79.onrender.com/api/:path" },
     { "source": "/media/:path*", "destination": "https://watchwise-1-lm79.onrender.com/media/:path*" },
     { "source": "/:page(movies|explore|clubs|playlists|profile|login|signup)/:path*", "destination": "/index.html" }
   ]
