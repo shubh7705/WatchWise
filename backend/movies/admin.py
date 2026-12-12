@@ -1,9 +1,13 @@
 from django.contrib import admin
+from accounts.models import CatalogOwner
 from .models import Movie, Genre, Playlist, WatchHistory
 
 
 @admin.register(Movie)
 class MovieAdmin(admin.ModelAdmin):
+    def has_add_permission(self, request):
+        return CatalogOwner.can_add(request.user)
+
     list_display = ("title", "release_year", "language", "duration_minutes", "featured", "created_at")
     list_filter = ("featured", "language", "genres")
     search_fields = ("title", "overview", "tagline")

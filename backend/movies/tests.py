@@ -1,5 +1,7 @@
 from django.contrib.auth.models import User
 from django.test import Client, TestCase, override_settings
+from unittest.mock import patch
+from accounts.models import CatalogOwner
 
 from .models import Genre, Movie, Playlist
 
@@ -36,10 +38,13 @@ class WatchWiseFlows(TestCase):
         self.assertEqual(self.post("auth/login/", {"username": "owner", "password": "owner-test-pass"}).status_code, 200)
         self.assertEqual(set(self.client.get("/api/auth/users/").json()["users"][0]), {"id", "username"})
 
-    def test_catalog_requires_staff_and_creation_is_atomic(self):
+    def test_catalog_requires_owner_and_creation_is_atomic(self):
         self.client.force_login(self.owner)
         self.assertEqual(self.post("movies/", {"title": "New"}).status_code, 403)
         self.client.force_login(self.staff)
+        self.assertEqual(self.post("movies/", {"title": "Staff only"}).status_code, 403)
+        CatalogOwner.objects.create(user=self.owner)
+        self.client.force_login(self.owner)
         self.assertEqual(self.post("movies/", {"title": "Bad genre", "genres": [9999]}).status_code, 400)
         self.assertFalse(Movie.objects.filter(title="Bad genre").exists())
         genre = Genre.objects.create(name="Crime", tmdb_id=124)
@@ -47,6 +52,30 @@ class WatchWiseFlows(TestCase):
         response = self.post("movies/", {"title": "Valid", "genres": [genre.pk]})
         self.assertEqual(response.status_code, 201, response.content)
         self.assertEqual(response.json()["movie"]["genres"], [genre.pk])
+
+    @override_settings(GOOGLE_CLIENT_ID="test-client")
+    @patch("accounts.google.verify_oauth2_token")
+    def test_google_identity_and_password_linking(self, verify):
+        claims = {"sub": "123", "email": "google@example.org", "email_verified": True}
+        verify.return_value = claims
+        payload = {"credential": "test-token"}
+        first = self.post("auth/google/", payload).json()["user"]
+        self.assertFalse(first["can_add_movies"])
+        self.client.logout()
+        self.assertEqual(self.post("auth/google/", payload).json()["user"]["id"], first["id"])
+        self.client.logout()
+        self.owner.email = "existing@example.org"
+        self.owner.save()
+        verify.return_value = dict(claims, sub="456", email=self.owner.email)
+        self.assertEqual(self.post("auth/google/", payload).status_code, 409)
+        self.client.force_login(self.owner)
+        self.assertEqual(self.post("auth/google/", dict(payload, link=True, password="wrong")).status_code, 403)
+        linked = self.post("auth/google/", dict(payload, link=True, password="owner-test-pass"))
+        self.assertTrue(linked.json()["user"]["google_linked"])
+        self.client.logout()
+        self.assertEqual(self.post("auth/google/", payload).json()["user"]["id"], self.owner.id)
+        verify.side_effect = ValueError("invalid")
+        self.assertEqual(self.post("auth/google/", payload).status_code, 401)
 
     def test_review_validation_identity_and_deletion(self):
         self.client.force_login(self.owner)

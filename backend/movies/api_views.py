@@ -12,7 +12,8 @@ from django.http import JsonResponse
 from django.middleware.csrf import get_token
 from django.utils import timezone
 
-from accounts.models import UserProfile
+from accounts.models import CatalogOwner, UserProfile
+from django.conf import settings
 from groups.models import Group, GroupComment, GroupPost
 from reviews.models import Review
 from .models import Genre, Movie, Playlist, WatchHistory
@@ -72,7 +73,7 @@ def serialize_playlist(playlist):
     }
 
 
-def endpoint(*methods, public_read=False, anonymous=False, staff_write=False):
+def endpoint(*methods, public_read=False, anonymous=False, staff_write=False, owner_write=False):
     def decorate(view):
         @wraps(view)
         def wrapped(request, **kwargs):
@@ -83,6 +84,8 @@ def endpoint(*methods, public_read=False, anonymous=False, staff_write=False):
                 return JsonResponse({"error": "Please sign in."}, status=401)
             if writing and staff_write and not (request.user.is_staff or request.user.is_superuser):
                 return JsonResponse({"error": "Staff access required."}, status=403)
+            if writing and owner_write and not CatalogOwner.can_add(request.user):
+                return JsonResponse({"error": "Only the catalog owner can add movies."}, status=403)
             try:
                 if writing:
                     if request.content_type not in ("", None, "application/json", "application/octet-stream"):
@@ -130,12 +133,14 @@ def account(user, profile=None):
     avatar = profile.avatar_url or (profile.profile_image.url if profile.profile_image else "")
     return {"id": user.pk, "username": user.username, "email": user.email,
             "role": "admin" if staff else "user", "is_staff": staff, "bio": profile.bio,
+            "can_add_movies": CatalogOwner.can_add(user), "google_linked": bool(profile.google_subject),
             "avatar": avatar or f"https://api.dicebear.com/7.x/bottts/svg?seed={user.username}"}
 
 
 @endpoint("GET", anonymous=True)
 def session(request, data):
-    return JsonResponse({"user": account(request.user), "csrf": get_token(request)})
+    return JsonResponse({"user": account(request.user), "csrf": get_token(request),
+                         "google_client_id": settings.GOOGLE_CLIENT_ID})
 
 
 @endpoint("POST", anonymous=True)
@@ -155,6 +160,8 @@ def sign_in(request, data):
 @endpoint("POST", anonymous=True)
 def sign_up(request, data):
     username = User.normalize_username(required_text(data, "username"))
+    if username.casefold() == "shubh7705":
+        raise ValidationError("Username is reserved.")
     email = data.get("email", "").strip()
     if email:
         validate_email(email)
@@ -221,7 +228,7 @@ def save_movie(data, creator):
     return movie
 
 
-@endpoint("GET", "POST", public_read=True, staff_write=True)
+@endpoint("GET", "POST", public_read=True, owner_write=True)
 def api_movies_list_create(request, data):
     if request.method == "GET":
         return page(request, Movie.objects.prefetch_related("genres").order_by("-created_at", "-pk"), "movies", serialize_movie)
@@ -445,7 +452,7 @@ def like(request, data, club_id, post_id):
 @endpoint("GET")
 def api_tmdb_search(request, data):
     from .tmdb import fetch_movie_data
-    if not (request.user.is_staff or request.user.is_superuser):
+    if not CatalogOwner.can_add(request.user):
         raise PermissionError
     movie = fetch_movie_data(required_text(request.GET, "title"), request.GET.get("year"))
     if not movie:

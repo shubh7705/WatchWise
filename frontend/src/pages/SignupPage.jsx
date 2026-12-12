@@ -1,3 +1,4 @@
+import { GoogleButton } from '../components/GoogleButton';
 import React, { useState } from 'react';
 import { Lock, User, Mail } from 'lucide-react';
 import { AccountLayout } from '../components/AccountLayout';
@@ -38,6 +39,7 @@ export const SignupPage = ({ onNavigateToLogin, onSuccess }) => {
 
   return (
     <AccountLayout title="Create an account">
+        <GoogleButton onSuccess={onSuccess} />
         {error && (
           <div style={{ padding: '10px 14px', background: 'rgba(244, 63, 94, 0.15)', border: '1px solid rgba(244, 63, 94, 0.3)', borderRadius: 'var(--radius-sm)', color: '#fb7185', fontSize: '0.85rem', marginBottom: '18px' }}>
             {error}

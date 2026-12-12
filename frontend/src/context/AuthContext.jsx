@@ -6,6 +6,7 @@ import { AuthContext } from './useAuth';
 export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
   const [ready, setReady] = useState(false);
+  const [googleClientId, setGoogleClientId] = useState('');
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -14,8 +15,8 @@ export function AuthProvider({ children }) {
       localStorage.removeItem(key);
     }
     let active = true;
-    request('/auth/session/').then(({ user }) => {
-      if (active) { setCurrentUser(user); setReady(true); }
+    request('/auth/session/').then(({ user, google_client_id }) => {
+      if (active) { setCurrentUser(user); setGoogleClientId(google_client_id); setReady(true); }
     }).catch(e => { if (active) setError(e.message); });
     return () => { active = false; };
   }, [attempt]);
@@ -34,6 +35,8 @@ export function AuthProvider({ children }) {
     : <p role="status">Loading WatchWise…</p>;
   return <AuthContext.Provider value={{
     currentUser, isAdmin: !!currentUser?.is_staff, isAuthenticated: !!currentUser,
+    canAddMovies: !!currentUser?.can_add_movies, googleClientId,
+    googleAuth: data => changeAccount('google', data),
     login: (username, password) => changeAccount('login', { username, password }),
     signup: data => changeAccount('signup', data),
     logout: () => changeAccount('logout', {}),

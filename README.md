@@ -82,8 +82,11 @@ From `backend`, install `requirements.txt` in a virtual environment, then run
 `python manage.py migrate` and `python manage.py collectstatic --noinput`.
 Start the API with `python -m waitress --listen=127.0.0.1:8000 WatchWise.wsgi:application`.
 The local preview reuses database connections across requests. Restart it after backend code changes. Use
-`python manage.py createsuperuser` to create a catalog administrator. Existing
-Django staff and superusers also have catalog access. Signup creates regular accounts.
+`python manage.py provision_catalog_owner` to reserve the sole movie creator,
+`shubh7705`. For a newly provisioned account, set a private password interactively
+with `python manage.py changepassword shubh7705`. For an existing account, verify
+its owner before passing its numeric ID via `--existing-user-id`.
+Public signup creates regular accounts.
 Optional demo data is available via `python manage.py seed_data`.
 
 From `frontend`, run `npm ci` and `npm run dev`. Open
@@ -95,6 +98,10 @@ Vercel can build from the repository root or from `frontend`. Both configuration
 build the SPA in Vercel mode, where the API path is `/api`, and forward API and
 media requests to Render. Deploy the latest `main` commit to Production to apply
 changes to the frontend and its proxy rules.
+For Google sign-in, register the Vercel origin in Google Identity Services and
+set the full public web client ID as `GOOGLE_CLIENT_ID` on Render. Django
+provides it to the login and signup pages through the session API. Existing users
+can link Google from their profile by confirming their WatchWise password.
 On Render, set `CSRF_TRUSTED_ORIGINS=https://watch-wise.vercel.app` and
 `COOKIE_SECURE=True`. Django includes Render's assigned hostname in
 `ALLOWED_HOSTS` automatically.

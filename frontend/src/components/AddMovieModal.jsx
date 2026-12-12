@@ -5,7 +5,7 @@ import { useAuth } from '../context/useAuth';
 
 export const AddMovieModal = ({ isOpen, onClose, onMovieAdded }) => {
   const { genres, addMovie, fetchTmdbMovie, showToast } = useMovies();
-  const { isAdmin } = useAuth();
+  const { canAddMovies } = useAuth();
 
   const [title, setTitle] = useState('');
   const [releaseYear, setReleaseYear] = useState('');
@@ -95,7 +95,7 @@ export const AddMovieModal = ({ isOpen, onClose, onMovieAdded }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!isAdmin) {
+    if (!canAddMovies) {
       showToast('Permission denied. Only admins can add movies.', 'error');
       onClose();
       return;

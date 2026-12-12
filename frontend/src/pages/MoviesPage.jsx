@@ -17,7 +17,7 @@ export const MoviesPage = ({ onSelectMovie, onOpenAddMovie }) => {
   } = useMovies();
   const [params, setParams] = useSearchParams();
   const searchQuery = params.get('q') || '';
-  const { isAdmin } = useAuth();
+  const { canAddMovies } = useAuth();
 
   // Filter and sort movies
   const filteredMovies = useMemo(() => {
@@ -135,7 +135,7 @@ export const MoviesPage = ({ onSelectMovie, onOpenAddMovie }) => {
               </select>
             </div>
 
-            {isAdmin && (
+            {canAddMovies && (
               <button
                 onClick={onOpenAddMovie}
                 className="btn btn-primary btn-sm"
@@ -224,7 +224,7 @@ export const MoviesPage = ({ onSelectMovie, onOpenAddMovie }) => {
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '24px' }}>
             We couldn't find any titles matching "{searchQuery || 'selected filter'}".
           </p>
-          {isAdmin ? (
+          {canAddMovies ? (
             <button onClick={onOpenAddMovie} className="btn btn-primary">
               <Plus size={16} /> Add "{searchQuery}" with TMDb Autofill
             </button>

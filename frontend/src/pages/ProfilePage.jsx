@@ -1,3 +1,4 @@
+import { GoogleButton } from '../components/GoogleButton';
 import React, { useState } from 'react';
 import { Film, Star, Users, BookmarkCheck, Edit3, Sparkles, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
@@ -289,6 +290,7 @@ export const ProfilePage = ({ onSelectMovie, onSelectClub }) => {
         </div>
       )}
 
+      {!currentUser.google_linked && <GoogleButton link />}
       {/* Edit Profile Modal */}
       <EditProfileModal
         isOpen={isEditProfileOpen}

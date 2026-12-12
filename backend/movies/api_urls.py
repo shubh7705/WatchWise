@@ -1,5 +1,6 @@
 from django.urls import path
 from . import api_views
+from accounts.google import google_auth
 
 urlpatterns = [
     # Movies & Genres
@@ -30,6 +31,7 @@ urlpatterns = [
     path("auth/session/", api_views.session),
     path("auth/login/", api_views.sign_in),
     path("auth/signup/", api_views.sign_up),
+    path("auth/google/", google_auth),
     path("auth/logout/", api_views.sign_out),
     path("auth/profile/", api_views.edit_profile),
     # Auth

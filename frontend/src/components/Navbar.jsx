@@ -7,7 +7,7 @@ import { useMovies } from '../context/useMovies';
 export const Navbar = ({ onOpenAddMovie }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { currentUser, logout, isAuthenticated, isAdmin } = useAuth();
+  const { currentUser, logout, isAuthenticated, canAddMovies } = useAuth();
   const { theme, toggleTheme, showToast } = useMovies();
   const [showUserMenu, setShowUserMenu] = useState(false);
 
@@ -176,7 +176,7 @@ export const Navbar = ({ onOpenAddMovie }) => {
             </>
           )}
 
-          {isAdmin && (
+          {canAddMovies && (
             <button
               onClick={() => { setNavOpen(false); onOpenAddMovie(); }}
               className="btn btn-sm btn-secondary"
@@ -248,7 +248,7 @@ export const Navbar = ({ onOpenAddMovie }) => {
                   <span style={{ fontSize: '0.85rem', fontWeight: 600, maxWidth: '80px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {currentUser.username}
                   </span>
-                  {isAdmin ? (
+                  {canAddMovies ? (
                     <span
                       style={{
                         fontSize: '0.65rem',
@@ -290,14 +290,14 @@ export const Navbar = ({ onOpenAddMovie }) => {
                       <span
                         className="badge"
                         style={{
-                          background: isAdmin ? 'rgba(158, 87, 255, 0.15)' : 'var(--bg-surface)',
-                          color: isAdmin ? 'var(--primary)' : 'var(--text-muted)',
-                          border: `1px solid ${isAdmin ? 'var(--border-focus)' : 'var(--border-subtle)'}`,
+                          background: canAddMovies ? 'rgba(158, 87, 255, 0.15)' : 'var(--bg-surface)',
+                          color: canAddMovies ? 'var(--primary)' : 'var(--text-muted)',
+                          border: `1px solid ${canAddMovies ? 'var(--border-focus)' : 'var(--border-subtle)'}`,
                           fontSize: '0.7rem',
                           fontWeight: 700
                         }}
                       >
-                        {isAdmin ? 'Admin' : 'Member'}
+                        {canAddMovies ? 'Admin' : 'Member'}
                       </span>
                     </div>
 
